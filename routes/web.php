@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 | Root Route
 |--------------------------------------------------------------------------
 */
+
 Route::get('/', function () {
     return redirect()->route('peserta.login');
 });
@@ -67,8 +68,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/peserta/{peserta}/reset-password', [AdminPesertaController::class, 'resetPassword'])->name('peserta.reset-password');
     Route::resource('/peserta', AdminPesertaController::class);
 
-    // Kategori & Bank Soal
-    Route::resource('/kategori-soal', KategoriSoalController::class);
+    // Kategori Soal (Deklarasi Manual untuk Menjamin Penamaan Route)
+    Route::get('/kategori', [KategoriSoalController::class, 'index'])->name('kategori.index');
+    Route::post('/kategori', [KategoriSoalController::class, 'store'])->name('kategori.store');
+    Route::put('/kategori/{kategori}', [KategoriSoalController::class, 'update'])->name('kategori.update');
+    Route::delete('/kategori/{kategori}', [KategoriSoalController::class, 'destroy'])->name('kategori.destroy');
+
+    // Bank Soal
     Route::post('/soal/import', [SoalController::class, 'import'])->name('soal.import');
     Route::resource('/soal', SoalController::class);
 
@@ -98,4 +104,4 @@ Route::prefix('admin')->name('admin.')->group(function () {
 | 3. BREEZE AUTH ROUTES
 |--------------------------------------------------------------------------
 */
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';
