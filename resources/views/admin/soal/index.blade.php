@@ -7,9 +7,11 @@
     <div x-data="{
             deleteModal: false,
             importModal: false,
+            aiModal: false,
 
             isDeleting: false,
             isImporting: false,
+            isGeneratingAi: false,
             isLoading: false,
 
             searchQuery: '{{ addslashes($search ?? '') }}',
@@ -63,13 +65,21 @@
          class="space-y-6">
 
         <!-- CARD HEADER & ACTION BUTTONS -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
                 <h2 class="text-lg font-bold text-slate-800 tracking-tight">Bank Soal Ujian</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Kelola pertanyaan, pilihan jawaban, dan kunci jawaban per bidang keahlian.</p>
             </div>
 
-            <div class="flex items-center gap-2.5">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Tombol Generate AI -->
+                <button @click="aiModal = true"
+                        type="button"
+                        class="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    Generate AI
+                </button>
+
                 <!-- Tombol Import Excel -->
                 <button @click="importModal = true"
                         type="button"
@@ -78,7 +88,7 @@
                     Import Excel
                 </button>
 
-                <!-- Tombol Halaman Tambah Soal -->
+                <!-- Tombol Halaman Tambah Soal Manual -->
                 <a href="{{ route('admin.soal.create') }}"
                    class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
@@ -224,6 +234,74 @@
         <!-- ========================================================================= -->
         <!-- MODALS AREA -->
         <!-- ========================================================================= -->
+
+        <!-- MODAL GENERATE SOAL AI -->
+        <template x-teleport="body">
+            <div x-show="aiModal"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto" x-cloak>
+
+                <div @click.outside="if(!isGeneratingAi) aiModal = false"
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 scale-95"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     class="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-slate-100 my-auto">
+
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <div class="p-1.5 rounded-xl bg-purple-50 text-purple-600">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            </div>
+                            <h3 class="text-base font-bold text-slate-800">Generate Soal via AI</h3>
+                        </div>
+                        <button type="button" @click="aiModal = false" :disabled="isGeneratingAi" class="text-slate-400 hover:text-slate-600 text-lg font-bold leading-none">&times;</button>
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.soal.generate-ai') }}" @submit="isGeneratingAi = true" class="space-y-4 text-xs">
+                        @csrf
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Target Kategori Soal <span class="text-rose-500">*</span></label>
+                            <select name="kategori_soal_id" required class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500">
+                                @foreach ($kategoris as $kat)
+                                    <option value="{{ $kat->id }}">{{ $kat->nama_kategori }} ({{ $kat->target_peserta }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Topik / Materi Ujian <span class="text-rose-500">*</span></label>
+                            <input type="text" name="topik" placeholder="misal: Routing OSPF & Troubleshooting Network NOC" required class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500">
+                        </div>
+
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">Jumlah Soal yang Dihasilkan <span class="text-rose-500">*</span></label>
+                            <input type="number" min="1" max="50" name="jumlah" value="10" required class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500">
+                            <span class="text-[10px] text-slate-400 mt-0.5 block">Disarankan 10–30 soal per request agar proses AI lebih cepat.</span>
+                        </div>
+
+                        <div class="p-3 bg-purple-50/70 rounded-2xl text-purple-900 text-[11px] leading-relaxed border border-purple-100">
+                            💡 **AI akan merancang:** Pertanyaan, 5 pilihan jawaban (A-E), kunci jawaban, dan pembahasan secara lengkap dalam satu kali klik.
+                        </div>
+
+                        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+                            <button type="button" @click="aiModal = false" :disabled="isGeneratingAi" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
+                            <button type="submit" :disabled="isGeneratingAi" class="px-5 py-2.5 rounded-xl bg-purple-600 text-white font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2">
+                                <span x-show="!isGeneratingAi">Mulai Generate</span>
+                                <span x-show="isGeneratingAi" x-cloak class="flex items-center gap-2">
+                                    <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    Gemini Merancang Soal...
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </template>
 
         <!-- MODAL IMPORT EXCEL -->
         <template x-teleport="body">

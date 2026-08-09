@@ -76,6 +76,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     // Bank Soal (Menggunakan Halaman Create & Edit Terpisah)
     Route::post('/soal/import', [SoalController::class, 'import'])->name('soal.import');
+    Route::post('/soal/generate-ai', [SoalController::class, 'generateAi'])->name('soal.generate-ai');
     Route::resource('/soal', SoalController::class);
 
     // Manajemen Ujian

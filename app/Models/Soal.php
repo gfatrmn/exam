@@ -29,6 +29,6 @@ class Soal extends Model
      */
     public function kategori(): BelongsTo
     {
-        return $table->belongsTo(KategoriSoal::class, 'kategori_soal_id');
+        return $this->belongsTo(KategoriSoal::class, 'kategori_soal_id');
     }
 }
