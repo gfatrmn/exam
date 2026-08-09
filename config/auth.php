@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Peserta;
 use App\Models\User;
 
 return [
@@ -42,6 +43,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Guard Khusus Peserta Ujian (PRD Section 8.2)
+        'peserta' => [
+            'driver' => 'session',
+            'provider' => 'pesertas',
+        ],
     ],
 
     /*
@@ -67,10 +74,11 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
 
-        // 'users' => [
-        //     'driver' => 'database',
-        //     'table' => 'users',
-        // ],
+        // Provider Eloquent untuk Model Peserta
+        'pesertas' => [
+            'driver' => 'eloquent',
+            'model' => Peserta::class,
+        ],
     ],
 
     /*
