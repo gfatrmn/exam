@@ -29,6 +29,8 @@ return new class extends Migration {
             $table->integer('window_blur_count')->default(0);
 
             $table->timestamps();
+
+            $table->index(['ujian_id', 'peserta_id', 'status']);
         });
     }
 

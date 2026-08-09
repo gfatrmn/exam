@@ -2,44 +2,45 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Ujian extends Model
 {
-    protected $table = 'ujians';
+    use HasFactory;
 
     protected $fillable = [
+        'kategori_soal_id',
         'judul',
         'deskripsi',
         'durasi_menit',
+        'jumlah_soal',
         'passing_grade',
-        'acak_soal',
-        'acak_pilihan',
-        'tampilkan_hasil',
-        'status',
         'waktu_mulai',
         'waktu_selesai',
+        'is_random_soal',
+        'is_random_opsi',
+        'is_published',
     ];
 
     protected $casts = [
-        'acak_soal' => 'boolean',
-        'acak_pilihan' => 'boolean',
-        'tampilkan_hasil' => 'boolean',
-        'waktu_mulai' => 'datetime',
+        'waktu_mulai'   => 'datetime',
         'waktu_selesai' => 'datetime',
-        'passing_grade' => 'decimal:2',
+        'is_random_soal'=> 'boolean',
+        'is_random_opsi'=> 'boolean',
+        'is_published'  => 'boolean',
+        'passing_grade' => 'float',
     ];
 
-    // --- TAMBAHKAN RELASI INI ---
-    public function ujianPesertas()
+    public function kategori(): BelongsTo
     {
-        return $this->hasMany(UjianPeserta::class, 'ujian_id');
+        return $this->belongsTo(KategoriSoal::class, 'kategori_soal_id');
     }
 
-    public function soals()
+    public function ujianPesertas(): HasMany
     {
-        return $this->belongsToMany(Soal::class, 'ujian_soals', 'ujian_id', 'soal_id')
-                    ->withPivot('urutan')
-                    ->withTimestamps();
+        return $this->hasMany(UjianPeserta::class, 'ujian_id');
     }
 }

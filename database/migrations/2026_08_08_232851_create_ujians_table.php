@@ -9,17 +9,21 @@ return new class extends Migration {
     {
         Schema::create('ujians', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('kategori_soal_id')->constrained('kategori_soals')->cascadeOnDelete();
             $table->string('judul');
             $table->text('deskripsi')->nullable();
-            $table->integer('durasi_menit');
+            $table->integer('durasi_menit'); // Durasi pengerjaan dalam menit
+            $table->integer('jumlah_soal');  // Jumlah soal yang di-sampling/diambil dari bank soal
             $table->decimal('passing_grade', 5, 2)->default(70.00);
-            $table->boolean('acak_soal')->default(true);
-            $table->boolean('acak_pilihan')->default(true);
-            $table->boolean('tampilkan_hasil')->default(true);
-            $table->enum('status', ['draft', 'published', 'finished'])->default('draft');
-            $table->timestamp('waktu_mulai')->nullable();
-            $table->timestamp('waktu_selesai')->nullable();
+            $table->dateTime('waktu_mulai');
+            $table->dateTime('waktu_selesai');
+            $table->boolean('is_random_soal')->default(true);
+            $table->boolean('is_random_opsi')->default(true);
+            $table->boolean('is_published')->default(false);
             $table->timestamps();
+
+            // Indexing untuk performa query pencarian jadwal ujian aktif
+            $table->index(['is_published', 'waktu_mulai', 'waktu_selesai']);
         });
     }
 

@@ -68,19 +68,19 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/peserta/{peserta}/reset-password', [AdminPesertaController::class, 'resetPassword'])->name('peserta.reset-password');
     Route::resource('/peserta', AdminPesertaController::class);
 
-    // Kategori Soal (Deklarasi Manual untuk Menjamin Penamaan Route)
+    // Kategori Soal
     Route::get('/kategori', [KategoriSoalController::class, 'index'])->name('kategori.index');
     Route::post('/kategori', [KategoriSoalController::class, 'store'])->name('kategori.store');
     Route::put('/kategori/{kategori}', [KategoriSoalController::class, 'update'])->name('kategori.update');
     Route::delete('/kategori/{kategori}', [KategoriSoalController::class, 'destroy'])->name('kategori.destroy');
 
-    // Bank Soal (Menggunakan Halaman Create & Edit Terpisah)
+    // Bank Soal
     Route::post('/soal/import', [SoalController::class, 'import'])->name('soal.import');
     Route::post('/soal/generate-ai', [SoalController::class, 'generateAi'])->name('soal.generate-ai');
     Route::resource('/soal', SoalController::class);
 
-    // Manajemen Ujian
-    Route::post('/ujian/{ujian}/publish', [AdminUjianController::class, 'publish'])->name('ujian.publish');
+    // Manajemen Ujian (Perbaikan Nama Route Toggle Publish)
+    Route::patch('/ujian/{ujian}/toggle-publish', [AdminUjianController::class, 'togglePublish'])->name('ujian.toggle-publish');
     Route::resource('/ujian', AdminUjianController::class);
 
     // Monitoring Real-time Ujian
