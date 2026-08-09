@@ -21,6 +21,4 @@ class Peserta extends Authenticatable
         'must_change_password',
         'nomor_telepon'
     ];
-
-    // ... sisa kode model
 }

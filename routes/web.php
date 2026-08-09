@@ -74,7 +74,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::put('/kategori/{kategori}', [KategoriSoalController::class, 'update'])->name('kategori.update');
     Route::delete('/kategori/{kategori}', [KategoriSoalController::class, 'destroy'])->name('kategori.destroy');
 
-    // Bank Soal
+    // Bank Soal (Menggunakan Halaman Create & Edit Terpisah)
     Route::post('/soal/import', [SoalController::class, 'import'])->name('soal.import');
     Route::resource('/soal', SoalController::class);
 

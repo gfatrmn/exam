@@ -1,0 +1,341 @@
+@extends('layouts.app')
+
+@section('title', 'Bank Soal — Admin Seleksi PKL')
+@section('header', 'Kelola Bank Soal Ujian')
+
+@section('content')
+    <div x-data="{
+            deleteModal: false,
+            importModal: false,
+
+            isDeleting: false,
+            isImporting: false,
+            isLoading: false,
+
+            searchQuery: '{{ addslashes($search ?? '') }}',
+            selectedKategoriFilter: '{{ $kategoriId ?? '' }}',
+
+            deleteTarget: { id: '', pertanyaan: '' },
+
+            // Real-time Fetch Data / Search per-huruf tanpa reload halaman
+            async fetchData(url = null) {
+                this.isLoading = true;
+                const query = this.searchQuery.trim();
+                const kat = this.selectedKategoriFilter;
+                let targetUrl = url || '{{ route("admin.soal.index") }}?search=' + encodeURIComponent(query) + '&kategori_id=' + encodeURIComponent(kat);
+
+                try {
+                    let response = await fetch(targetUrl, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+
+                    if (response.ok) {
+                        let htmlText = await response.text();
+                        let parser = new DOMParser();
+                        let doc = parser.parseFromString(htmlText, 'text/html');
+
+                        let newTable = doc.querySelector('#tableWrapper');
+                        if (newTable) {
+                            document.querySelector('#tableWrapper').innerHTML = newTable.innerHTML;
+                        }
+
+                        history.pushState(null, '', targetUrl);
+                    }
+                } catch (error) {
+                    console.error('Gagal mengambil data:', error);
+                } finally {
+                    this.isLoading = false;
+                }
+            },
+
+            clearFilter() {
+                this.searchQuery = '';
+                this.selectedKategoriFilter = '';
+                this.fetchData();
+            },
+
+            openDeleteModal(id, pertanyaan) {
+                this.deleteTarget = { id: id, pertanyaan: pertanyaan };
+                this.isDeleting = false;
+                this.deleteModal = true;
+            }
+         }"
+         class="space-y-6">
+
+        <!-- CARD HEADER & ACTION BUTTONS -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-bold text-slate-800 tracking-tight">Bank Soal Ujian</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Kelola pertanyaan, pilihan jawaban, dan kunci jawaban per bidang keahlian.</p>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <!-- Tombol Import Excel -->
+                <button @click="importModal = true"
+                        type="button"
+                        class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    Import Excel
+                </button>
+
+                <!-- Tombol Halaman Tambah Soal -->
+                <a href="{{ route('admin.soal.create') }}"
+                   class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Tambah Soal
+                </a>
+            </div>
+        </div>
+
+        <!-- NOTIFIKASI SYSTEM -->
+        @if (session('success'))
+            <div class="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between shadow-sm animate-fade-in">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>{{ session('success') }}</span>
+                </div>
+                <button onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-800 font-bold p-1">&times;</button>
+            </div>
+        @endif
+
+        @if (session('error') || $errors->any())
+            <div class="p-4 rounded-2xl bg-rose-50/90 border border-rose-200 text-rose-800 text-xs font-medium space-y-1.5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5 font-bold">
+                        <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>{{ session('error') ?? 'Terdapat kesalahan pada inputan:' }}</span>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-rose-600 hover:text-rose-800 font-bold p-1">&times;</button>
+                </div>
+                @if ($errors->any())
+                    <ul class="list-disc list-inside pl-7 text-[11px] text-rose-700 space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        @endif
+
+        <!-- TABEL DATA SOAL & FILTER -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <h3 class="text-sm font-bold text-slate-800">Daftar Pertanyaan</h3>
+
+                <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                    <!-- Dropdown Filter Kategori -->
+                    <select x-model="selectedKategoriFilter"
+                            @change="fetchData()"
+                            class="w-full sm:w-52 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        <option value="">Semua Kategori</option>
+                        @foreach ($kategoris as $kat)
+                            <option value="{{ $kat->id }}">{{ $kat->nama_kategori }} ({{ $kat->target_peserta }})</option>
+                        @endforeach
+                    </select>
+
+                    <!-- Search Input -->
+                    <div class="w-full sm:w-64 relative">
+                        <input type="text"
+                               x-model="searchQuery"
+                               @input.debounce.250ms="fetchData()"
+                               placeholder="Cari pertanyaan..."
+                               class="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all">
+
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+
+                        <div class="absolute right-3 top-2.5 flex items-center">
+                            <span x-show="isLoading" x-cloak>
+                                <svg class="animate-spin h-4 w-4 text-indigo-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            </span>
+                            <button x-show="!isLoading && (searchQuery || selectedKategoriFilter)" type="button" @click="clearFilter()" class="text-slate-400 hover:text-slate-600" x-cloak>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tableWrapper">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3.5 px-4 w-12 text-center">No</th>
+                                <th class="py-3.5 px-4">Kategori</th>
+                                <th class="py-3.5 px-4">Pertanyaan</th>
+                                <th class="py-3.5 px-4 text-center">Kunci</th>
+                                <th class="py-3.5 px-4 text-center">Bobot</th>
+                                <th class="py-3.5 px-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-xs">
+                            @forelse ($soals as $index => $soal)
+                                <tr class="hover:bg-slate-50/80 transition-colors">
+                                    <td class="py-3.5 px-4 text-center font-bold text-slate-500">
+                                        {{ $soals->firstItem() + $index }}
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                            {{ $soal->kategori->nama_kategori ?? 'Umum' }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-800 font-medium max-w-md truncate">
+                                        {{ $soal->pertanyaan }}
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                        <span class="px-2.5 py-1 rounded-xl font-bold font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 uppercase">
+                                            {{ $soal->kunci_jawaban }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center font-bold text-slate-700">
+                                        {{ $soal->bobot_nilai }}
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                        <div class="flex items-center justify-center gap-2">
+                                            <a href="{{ route('admin.soal.edit', $soal->id) }}" class="p-2 rounded-xl bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors" title="Edit Soal">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                            </a>
+                                            <button @click="openDeleteModal('{{ $soal->id }}', '{{ addslashes($soal->pertanyaan) }}')" type="button" class="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors" title="Hapus Soal">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="py-12 text-center text-slate-400">
+                                        <p class="text-xs font-semibold text-slate-600">Belum ada data soal ditemukan.</p>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="text-xs text-slate-500 font-medium">
+                        Total: <span class="font-bold text-slate-800">{{ $soals->total() }}</span> Soal
+                    </div>
+                    <div>{{ $soals->links() }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- MODALS AREA -->
+        <!-- ========================================================================= -->
+
+        <!-- MODAL IMPORT EXCEL -->
+        <template x-teleport="body">
+            <div x-show="importModal"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto" x-cloak>
+
+                <div @click.outside="importModal = false"
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 scale-95"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     class="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-slate-100 my-auto">
+
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h3 class="text-base font-bold text-slate-800">Import Soal dari Excel</h3>
+                        <button type="button" @click="importModal = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold leading-none">&times;</button>
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.soal.import') }}" enctype="multipart/form-data" @submit="isImporting = true" class="space-y-4 text-xs">
+                        @csrf
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">File Excel / CSV (.xlsx, .csv) <span class="text-rose-500">*</span></label>
+                            <input type="file" name="file_excel" accept=".xlsx, .xls, .csv" required class="w-full text-slate-500 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 border border-slate-200 rounded-xl">
+                        </div>
+
+                        <div class="p-3 bg-indigo-50/70 rounded-2xl text-indigo-800 text-[11px] leading-relaxed border border-indigo-100 space-y-1">
+                            <p class="font-bold">Ketentuan Format Header Excel:</p>
+                            <p class="font-mono text-[10px] bg-white p-1.5 rounded-lg border border-indigo-200 text-indigo-900 overflow-x-auto whitespace-nowrap">
+                                kode_kategori | pertanyaan | opsi_a | opsi_b | opsi_c | opsi_d | opsi_e | kunci_jawaban | pembahasan | bobot_nilai
+                            </p>
+                        </div>
+
+                        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+                            <button type="button" @click="importModal = false" :disabled="isImporting" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
+                            <button type="submit" :disabled="isImporting" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2">
+                                <span x-show="!isImporting">Mulai Import</span>
+                                <span x-show="isImporting" x-cloak class="flex items-center gap-2">
+                                    <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    Mengimpor Data...
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </template>
+
+        <!-- MODAL HAPUS SOAL -->
+        <template x-teleport="body">
+            <div x-show="deleteModal"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto" x-cloak>
+
+                <div @click.outside="deleteModal = false"
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 scale-95"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     class="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl border border-slate-100 my-auto text-center">
+
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </div>
+
+                    <div class="space-y-1">
+                        <h3 class="text-base font-bold text-slate-800">Hapus Soal Ini?</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            Apakah Anda yakin ingin menghapus soal ini dari bank soal? Tindakan ini tidak dapat dibatalkan.
+                        </p>
+                    </div>
+
+                    <form :action="'{{ url('admin/soal') }}/' + deleteTarget.id" method="POST" @submit="isDeleting = true" class="flex justify-center gap-2.5 pt-2">
+                        @csrf
+                        @method('DELETE')
+
+                        <button type="button" @click="deleteModal = false" :disabled="isDeleting" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors text-xs">
+                            Batal
+                        </button>
+
+                        <button type="submit" :disabled="isDeleting" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-500/20 transition-all text-xs flex items-center gap-2">
+                            <span x-show="!isDeleting">Ya, Hapus Soal</span>
+                            <span x-show="isDeleting" x-cloak class="flex items-center gap-2">
+                                <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                Menghapus...
+                            </span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <!-- SCRIPT INTERCEPT PAGINASI TANPA REFRESH -->
+    <script>
+        document.addEventListener('click', function (e) {
+            const link = e.target.closest('#tableWrapper .pagination a');
+            if (link) {
+                e.preventDefault();
+                const alpineComponent = Alpine.$data(document.querySelector('[x-data]'));
+                if (alpineComponent && typeof alpineComponent.fetchData === 'function') {
+                    alpineComponent.fetchData(link.href);
+                }
+            }
+        });
+    </script>
+@endsection
