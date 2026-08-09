@@ -1,0 +1,551 @@
+@extends('layouts.app')
+
+@section('title', 'Data Peserta — Admin Seleksi PKL')
+@section('header', 'Kelola Peserta Seleksi')
+
+@section('content')
+    <div x-data="{
+            createModal: false,
+            editModal: false,
+            importModal: false,
+            deleteModal: false,
+
+            isCreating: false,
+            isUpdating: false,
+            isImporting: false,
+            isDeleting: false,
+            isLoading: false,
+
+            searchQuery: '{{ addslashes($search ?? '') }}',
+
+            newPeserta: { nama_lengkap: '', email: '', nomor_telepon: '', asal_instansi: '' },
+            selectedPeserta: { id: '', nomor_peserta: '', nama_lengkap: '', email: '', nomor_telepon: '', asal_instansi: '' },
+            deleteTarget: { id: '', nama_lengkap: '' },
+
+            // Real-Time Fetching (Proses per-huruf secara instan)
+            async fetchData(url = null) {
+                this.isLoading = true;
+                const query = this.searchQuery.trim();
+                let targetUrl = url || '{{ route("admin.peserta.index") }}?search=' + encodeURIComponent(query);
+
+                try {
+                    let response = await fetch(targetUrl, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+
+                    if (response.ok) {
+                        let htmlText = await response.text();
+                        let parser = new DOMParser();
+                        let doc = parser.parseFromString(htmlText, 'text/html');
+
+                        // Ganti isi wrapper tabel dengan konten baru secara instan
+                        let newTable = doc.querySelector('#tableWrapper');
+                        if (newTable) {
+                            document.querySelector('#tableWrapper').innerHTML = newTable.innerHTML;
+                        }
+
+                        // Update URL browser tanpa reload halaman
+                        history.pushState(null, '', targetUrl);
+                    }
+                } catch (error) {
+                    console.error('Gagal mengambil data:', error);
+                } finally {
+                    this.isLoading = false;
+                }
+            },
+
+            clearSearch() {
+                this.searchQuery = '';
+                this.fetchData();
+            },
+
+            openCreateModal() {
+                this.newPeserta = { nama_lengkap: '', email: '', nomor_telepon: '', asal_instansi: '' };
+                this.isCreating = false;
+                this.createModal = true;
+            },
+
+            openEditModal(peserta) {
+                this.selectedPeserta = {
+                    id: peserta.id || '',
+                    nomor_peserta: peserta.nomor_peserta || '',
+                    nama_lengkap: peserta.nama_lengkap || '',
+                    email: peserta.email || '',
+                    nomor_telepon: peserta.nomor_telepon || '',
+                    asal_instansi: peserta.asal_instansi || ''
+                };
+                this.isUpdating = false;
+                this.editModal = true;
+            },
+
+            openImportModal() {
+                this.isImporting = false;
+                this.importModal = true;
+            },
+
+            openDeleteModal(id, nama) {
+                this.deleteTarget = { id: id, nama_lengkap: nama };
+                this.isDeleting = false;
+                this.deleteModal = true;
+            }
+         }"
+         class="space-y-6">
+
+        <!-- CARD HEADER: TEKS DATA PESERTA & TOMBOL AKSI -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-bold text-slate-800 tracking-tight">Data Peserta</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Kelola akun peserta, nomor kontak, dan impor data massal.</p>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button @click="openImportModal()"
+                        type="button"
+                        class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 shadow-sm transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    Import Excel
+                </button>
+                <button @click="openCreateModal()"
+                        type="button"
+                        class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Tambah Peserta
+                </button>
+            </div>
+        </div>
+
+        <!-- NOTIFIKASI SYSTEM -->
+        @if (session('success'))
+            <div class="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between shadow-sm animate-fade-in">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>{{ session('success') }}</span>
+                </div>
+                <button onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-800 font-bold p-1">&times;</button>
+            </div>
+        @endif
+
+        @if (session('error') || $errors->any())
+            <div class="p-4 rounded-2xl bg-rose-50/90 border border-rose-200 text-rose-800 text-xs font-medium space-y-1.5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5 font-bold">
+                        <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>{{ session('error') ?? 'Terdapat kesalahan inputan data:' }}</span>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-rose-600 hover:text-rose-800 font-bold p-1">&times;</button>
+                </div>
+                @if ($errors->any())
+                    <ul class="list-disc list-inside pl-7 text-[11px] text-rose-700 space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        @endif
+
+        <!-- TABEL DATA PESERTA & FORM PENCARIAN DI HEADER CARD -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+
+            <!-- HEADER CARD TABEL: JUDUL & INPUT PENCARIAN REALTIME -->
+            <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <h3 class="text-sm font-bold text-slate-800">Daftar Peserta</h3>
+
+                <!-- Input Pencarian Realtime (Per-Huruf) -->
+                <div class="w-full sm:w-80 relative">
+                    <input type="text"
+                           x-model="searchQuery"
+                           @input.debounce.250ms="fetchData()"
+                           placeholder="Cari nama, nomor, email, telp..."
+                           class="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all">
+
+                    <!-- Icon Search (Kiri) -->
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+
+                    <!-- Loading Spinner ATAU Clear Button (Kanan Dalam Input) -->
+                    <div class="absolute right-3 top-2.5 flex items-center">
+                        <span x-show="isLoading" x-cloak>
+                            <svg class="animate-spin h-4 w-4 text-indigo-600" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </span>
+
+                        <button x-show="!isLoading && searchQuery"
+                                type="button"
+                                @click="clearSearch()"
+                                class="text-slate-400 hover:text-slate-600 focus:outline-none" x-cloak>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTAINER WRAPPER UNTUK REPLACE TABEL & PAGINASI -->
+            <div id="tableWrapper">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3.5 px-4">No. Peserta</th>
+                                <th class="py-3.5 px-4">Nama Lengkap</th>
+                                <th class="py-3.5 px-4">Email</th>
+                                <th class="py-3.5 px-4">No. Telepon</th>
+                                <th class="py-3.5 px-4">Asal Instansi</th>
+                                <th class="py-3.5 px-4">Status Akun</th>
+                                <th class="py-3.5 px-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-xs">
+                            @forelse ($pesertas as $peserta)
+                                <tr class="hover:bg-slate-50/80 transition-colors group">
+                                    <td class="py-3.5 px-4 font-bold text-indigo-600 font-mono whitespace-nowrap">
+                                        {{ $peserta->nomor_peserta }}
+                                    </td>
+                                    <td class="py-3.5 px-4 font-semibold text-slate-800">
+                                        {{ $peserta->nama_lengkap }}
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-700 font-medium">
+                                        {{ $peserta->email }}
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-600 font-mono">
+                                        {{ $peserta->nomor_telepon ?? '—' }}
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-600">
+                                        {{ $peserta->asal_instansi ?? '—' }}
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 border border-emerald-200/60 text-emerald-700">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                            Aktif
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                        <div class="flex items-center justify-center gap-2">
+                                            <!-- Edit Button -->
+                                            <button @click="openEditModal({
+                                                        id: '{{ $peserta->id }}',
+                                                        nomor_peserta: '{{ $peserta->nomor_peserta }}',
+                                                        nama_lengkap: '{{ addslashes($peserta->nama_lengkap) }}',
+                                                        email: '{{ $peserta->email }}',
+                                                        nomor_telepon: '{{ $peserta->nomor_telepon ?? '' }}',
+                                                        asal_instansi: '{{ addslashes($peserta->asal_instansi ?? '') }}'
+                                                    })"
+                                                    type="button"
+                                                    class="p-2 rounded-xl bg-indigo-50 text-indigo-600 hover:bg-indigo-100 hover:text-indigo-800 transition-colors"
+                                                    title="Edit Data">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                            </button>
+
+                                            <!-- Hapus Button -->
+                                            <button @click="openDeleteModal('{{ $peserta->id }}', '{{ addslashes($peserta->nama_lengkap) }}')"
+                                                    type="button"
+                                                    class="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-800 transition-colors"
+                                                    title="Hapus Peserta">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="py-12 text-center text-slate-400">
+                                        <div class="max-w-xs mx-auto space-y-2">
+                                            <svg class="w-8 h-8 text-slate-300 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                                            <p class="text-xs font-semibold text-slate-600">Tidak ada data peserta ditemukan.</p>
+                                            <p class="text-[11px] text-slate-400">Coba kata kunci lain atau tambahkan data peserta baru.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- PAGINASI -->
+                <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="text-xs text-slate-500 font-medium">
+                        Total: <span class="font-bold text-slate-800">{{ $pesertas->total() }}</span> Peserta
+                    </div>
+                    <div>
+                        {{ $pesertas->links() }}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- MODALS AREA -->
+        <!-- ========================================================================= -->
+
+        <!-- MODAL TAMBAH PESERTA -->
+        <template x-teleport="body">
+            <div x-show="createModal"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto" x-cloak>
+
+                <div @click.outside="createModal = false"
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 scale-95"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     class="bg-white rounded-3xl w-full max-w-lg p-6 space-y-5 shadow-2xl border border-slate-100 my-auto">
+
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">Tambah Peserta Baru</h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Lengkapi identitas calon peserta seleksi PKL.</p>
+                        </div>
+                        <button type="button" @click="createModal = false" class="text-slate-400 hover:text-slate-600 p-1 text-lg font-bold leading-none">&times;</button>
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.peserta.store') }}" @submit="isCreating = true" class="space-y-4 text-xs">
+                        @csrf
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
+                                <input type="text" name="nama_lengkap" x-model="newPeserta.nama_lengkap" required placeholder="Ahmad Fauzi"
+                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                            </div>
+
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1.5">Email <span class="text-rose-500">*</span></label>
+                                <input type="email" name="email" x-model="newPeserta.email" required placeholder="ahmad@example.com"
+                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                            </div>
+
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1.5">Nomor Telepon / WA <span class="text-rose-500">*</span></label>
+                                <input type="tel" name="nomor_telepon" x-model="newPeserta.nomor_telepon" required placeholder="081234567890" inputmode="tel" pattern="[0-9+-\s]*"
+                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                            </div>
+
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1.5">Asal Instansi / Sekolah</label>
+                                <input type="text" name="asal_instansi" x-model="newPeserta.asal_instansi" placeholder="SMK Negeri 1 Kediri"
+                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-100 text-[11px] text-indigo-900 space-y-1">
+                            <p class="font-bold">Informasi Otomatisasi:</p>
+                            <ul class="list-disc list-inside text-[10.5px] text-indigo-700/90 space-y-0.5">
+                                <li>Nomor Peserta di-generate otomatis oleh server: <code class="font-mono font-bold">PKL-YYYYMMDD-XXXX</code></li>
+                                <li>Password acak dibuat sistem dan langsung siap dibagikan ke peserta.</li>
+                            </ul>
+                        </div>
+
+                        <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+                            <button type="button" @click="createModal = false" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
+                            <button type="submit" :disabled="isCreating" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                                <span x-show="!isCreating">Simpan Peserta</span>
+                                <span x-show="isCreating" x-cloak class="flex items-center gap-2">
+                                    <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    Menyimpan...
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </template>
+
+        <!-- MODAL EDIT PESERTA -->
+        <template x-teleport="body">
+            <div x-show="editModal"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto" x-cloak>
+
+                <div @click.outside="editModal = false"
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 scale-95"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     class="bg-white rounded-3xl w-full max-w-lg p-6 space-y-5 shadow-2xl border border-slate-100 my-auto">
+
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">Edit Data Peserta</h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Perbarui profil dan data kontak peserta.</p>
+                        </div>
+                        <button type="button" @click="editModal = false" class="text-slate-400 hover:text-slate-600 p-1 text-lg font-bold leading-none">&times;</button>
+                    </div>
+
+                    <form :action="'{{ url('admin/peserta') }}/' + selectedPeserta.id" method="POST" @submit="isUpdating = true" class="space-y-4 text-xs">
+                        @csrf
+                        @method('PUT')
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1.5">Nomor Peserta</label>
+                                <input type="text" name="nomor_peserta" x-model="selectedPeserta.nomor_peserta" readonly
+                                       class="w-full rounded-xl border-slate-200 bg-slate-50 font-mono font-bold text-indigo-700 text-xs focus:ring-0 cursor-not-allowed">
+                            </div>
+
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
+                                <input type="text" name="nama_lengkap" x-model="selectedPeserta.nama_lengkap" required
+                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                            </div>
+
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1.5">Email <span class="text-rose-500">*</span></label>
+                                <input type="email" name="email" x-model="selectedPeserta.email" required
+                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                            </div>
+
+                            <div>
+                                <label class="font-bold text-slate-700 block mb-1.5">Nomor Telepon / WA <span class="text-rose-500">*</span></label>
+                                <input type="tel" name="nomor_telepon" x-model="selectedPeserta.nomor_telepon" required inputmode="tel" pattern="[0-9+-\s]*"
+                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1.5">Asal Instansi</label>
+                            <input type="text" name="asal_instansi" x-model="selectedPeserta.asal_instansi"
+                                   class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        </div>
+
+                        <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+                            <button type="button" @click="editModal = false" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
+                            <button type="submit" :disabled="isUpdating" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                                <span x-show="!isUpdating">Perbarui Data</span>
+                                <span x-show="isUpdating" x-cloak class="flex items-center gap-2">
+                                    <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    Memperbarui...
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </template>
+
+        <!-- MODAL IMPORT EXCEL -->
+        <template x-teleport="body">
+            <div x-show="importModal"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto" x-cloak>
+
+                <div @click.outside="importModal = false"
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 scale-95"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     class="bg-white rounded-3xl w-full max-w-md p-6 space-y-5 shadow-2xl border border-slate-100 my-auto">
+
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h3 class="text-base font-bold text-slate-800">Import Data Peserta via Excel</h3>
+                        <button type="button" @click="importModal = false" class="text-slate-400 hover:text-slate-600 p-1 text-lg font-bold leading-none">&times;</button>
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.peserta.import') }}" enctype="multipart/form-data" @submit="isImporting = true" class="space-y-4 text-xs">
+                        @csrf
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1.5">Pilih File Excel (.xlsx / .csv) <span class="text-rose-500">*</span></label>
+                            <input type="file" name="file" required accept=".xlsx, .xls, .csv"
+                                   class="w-full text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-all cursor-pointer border border-slate-200 rounded-xl">
+                        </div>
+
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-[11px] text-slate-600 space-y-1.5">
+                            <p class="font-bold text-slate-800">Format Kolom Header Excel:</p>
+                            <div class="bg-white p-2 rounded-xl border border-slate-200/80 font-mono text-[10px] text-slate-700 overflow-x-auto">
+                                nama_lengkap | email | nomor_telepon | asal_instansi
+                            </div>
+                            <p class="text-[10px] text-slate-400">Nomor peserta dan password acak akan otomatis dibuatkan oleh backend server.</p>
+                        </div>
+
+                        <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+                            <button type="button" @click="importModal = false" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
+                            <button type="submit" :disabled="isImporting" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                                <span x-show="!isImporting">Upload & Process</span>
+                                <span x-show="isImporting" x-cloak class="flex items-center gap-2">
+                                    <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    Mengimpor...
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </template>
+
+        <!-- MODAL KONFIRMASI HAPUS PESERTA (DENGAN SPINNER) -->
+        <template x-teleport="body">
+            <div x-show="deleteModal"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto" x-cloak>
+
+                <div @click.outside="deleteModal = false"
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 scale-95"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     class="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl border border-slate-100 my-auto text-center">
+
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </div>
+
+                    <div class="space-y-1">
+                        <h3 class="text-base font-bold text-slate-800">Hapus Peserta?</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            Apakah Anda yakin ingin menghapus peserta <span class="font-bold text-slate-800" x-text="deleteTarget.nama_lengkap"></span>? Tindakan ini tidak dapat dibatalkan.
+                        </p>
+                    </div>
+
+                    <form :action="'{{ url('admin/peserta') }}/' + deleteTarget.id" method="POST" @submit="isDeleting = true" class="flex justify-center gap-2.5 pt-2">
+                        @csrf
+                        @method('DELETE')
+
+                        <button type="button" @click="deleteModal = false" :disabled="isDeleting" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors text-xs">
+                            Batal
+                        </button>
+
+                        <button type="submit" :disabled="isDeleting" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-500/20 transition-all text-xs flex items-center gap-2">
+                            <span x-show="!isDeleting">Ya, Hapus Data</span>
+                            <span x-show="isDeleting" x-cloak class="flex items-center gap-2">
+                                <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                Menghapus...
+                            </span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </template>
+
+    </div>
+
+    <!-- SCRIPT EVENT LISTENER UNTUK INTERCEPT PAGINASI TANPA REFRESH -->
+    <script>
+        document.addEventListener('click', function (e) {
+            const link = e.target.closest('#tableWrapper .pagination a');
+            if (link) {
+                e.preventDefault();
+                const alpineComponent = Alpine.$data(document.querySelector('[x-data]'));
+                if (alpineComponent && typeof alpineComponent.fetchData === 'function') {
+                    alpineComponent.fetchData(link.href);
+                }
+            }
+        });
+    </script>
+@endsection

@@ -2,10 +2,10 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-slate-50">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ $title ?? config('app.name', 'Sistem Seleksi PKL') }}</title>
+    <title>@yield('title', config('app.name', 'Sistem Seleksi PKL'))</title>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,15 +20,59 @@
             font-family: 'Plus Jakarta Sans', sans-serif;
         }
         [x-cloak] { display: none !important; }
+
+        /* Sembunyikan Scrollbar secara visual untuk elemen .no-scrollbar */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;  /* IE dan Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+
+        /*
+            FIX MOBILE: gunakan dynamic viewport height (dvh) sebagai fallback
+            dari 100vh/h-full. Browser mobile (Safari iOS, Chrome Android) punya
+            address bar yang bisa muncul/hilang saat scroll — kalau tinggi layout
+            dihitung pakai 100vh statis, browser sering salah hitung dan bagian
+            atas halaman jadi kelihatan "kepotong" atau ketutup UI browser.
+            dvh otomatis menyesuaikan tinggi viewport yang benar-benar terlihat.
+        */
+        .app-shell {
+            min-height: 100vh;      /* fallback untuk browser lama */
+            min-height: 100dvh;
+        }
+        .app-sidebar {
+            height: 100vh;
+            height: 100dvh;
+        }
+
+        /*
+            Jaga-jaga untuk device dengan notch / status bar (iPhone dkk) supaya
+            header & sidebar tidak ketiban area sistem di atas layar.
+        */
+        .app-header {
+            padding-top: env(safe-area-inset-top);
+        }
+        .app-sidebar-header {
+            padding-top: calc(env(safe-area-inset-top) + 1rem);
+        }
     </style>
 </head>
 <body class="h-full text-slate-800 antialiased selection:bg-indigo-500 selection:text-white"
       x-data="{ sidebarOpen: false, profileDropdownOpen: false }">
 
-    <div class="min-h-full flex flex-col md:flex-row">
+    <!--
+        CATATAN:
+        - overflow-x-hidden TIDAK dipasang di <html>/<body> karena akan merusak
+          `position: sticky` pada <aside> dan <header> di bawah.
+        - Kalau butuh cegah horizontal scroll, batasi di elemen anak yang lebar
+          (mis. tabel pakai overflow-x-auto), bukan di root html/body.
+    -->
+    <div class="app-shell flex flex-col md:flex-row relative w-full max-w-[100vw]">
 
         <!-- ========================================================================= -->
-        <!-- 1. SIDEBAR (Khusus Layar Desktop & Mobile Off-canvas) -->
+        <!-- 1. SIDEBAR (Sticky di Desktop & Mobile Off-canvas) -->
         <!-- ========================================================================= -->
 
         <!-- Mobile Sidebar Backdrop -->
@@ -44,12 +88,12 @@
 
         <!-- Sidebar Container -->
         <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
-               class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-300 transition-transform duration-300 ease-in-out md:static md:translate-x-0 md:flex md:flex-col md:shrink-0 border-r border-slate-800 shadow-xl">
+               class="app-sidebar fixed inset-y-0 left-0 z-30 w-64 bg-slate-900 text-slate-300 transition-transform duration-300 ease-in-out md:sticky md:top-0 md:translate-x-0 md:flex md:flex-col md:shrink-0 border-r border-slate-800 shadow-xl flex flex-col">
 
             <!-- Sidebar Header / Logo -->
-            <div class="flex items-center justify-between h-16 px-6 bg-slate-950/50 border-b border-slate-800/80">
+            <div class="app-sidebar-header flex items-center justify-between h-16 px-6 bg-slate-950/50 border-b border-slate-800/80 shrink-0">
                 <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 group">
-                    <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform shrink-0">
                         P
                     </div>
                     <div>
@@ -63,80 +107,68 @@
             </div>
 
             <!-- Navigation Links -->
-            <div class="flex-1 overflow-y-auto py-6 px-4 space-y-1 scrollbar-thin scrollbar-thumb-slate-800">
+            <div class="flex-1 overflow-y-auto py-6 px-4 space-y-1 no-scrollbar">
 
-                @auth('web')
-                    <!-- MENU ADMIN -->
-                    <div class="px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Utama</div>
+                <!-- MENU UTAMA -->
+                <div class="px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Utama</div>
 
-                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('dashboard') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                        Dashboard
-                    </a>
+                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Dashboard Admin
+                </a>
 
-                    <div class="pt-6 px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Master Data</div>
+                <a href="{{ route('peserta.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('peserta.dashboard') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    Dashboard Peserta
+                </a>
 
-                    <a href="{{ route('admin.peserta.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.peserta.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                        Data Peserta
-                    </a>
+                <!-- MASTER DATA -->
+                <div class="pt-6 px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Master Data</div>
 
-                    <a href="{{ route('admin.kategori-soal.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.kategori-soal.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                        Kategori Soal
-                    </a>
+                <a href="{{ route('admin.peserta.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.peserta.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    Data Peserta
+                </a>
 
-                    <a href="{{ route('admin.soal.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.soal.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        Bank Soal
-                    </a>
+                <a href="{{ route('admin.kategori-soal.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.kategori-soal.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                    Kategori Soal
+                </a>
 
-                    <div class="pt-6 px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Pelaksanaan</div>
+                <a href="{{ route('admin.soal.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.soal.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Bank Soal
+                </a>
 
-                    <a href="{{ route('admin.ujian.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.ujian.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
-                        Jadwal Ujian
-                    </a>
+                <!-- PELAKSANAAN -->
+                <div class="pt-6 px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Pelaksanaan</div>
 
-                    <a href="{{ route('admin.monitoring.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.monitoring.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                        Monitoring Real-time
-                    </a>
+                <a href="{{ route('admin.ujian.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.ujian.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                    Jadwal Ujian
+                </a>
 
-                    <a href="{{ route('admin.hasil.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.hasil.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                        Hasil & Ranking
-                    </a>
-                @endauth
+                <a href="{{ route('admin.monitoring.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.monitoring.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    Monitoring Real-time
+                </a>
 
-                @auth('peserta')
-                    <!-- MENU PESERTA -->
-                    <div class="px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Menu Utama</div>
-
-                    <a href="{{ route('peserta.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('peserta.dashboard') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                        Daftar Ujian
-                    </a>
-                @endauth
+                <a href="{{ route('admin.hasil.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.hasil.*') ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-800/60 hover:text-slate-100' }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    Hasil & Ranking
+                </a>
 
             </div>
 
             <!-- Sidebar Footer / Info User -->
-            <div class="p-4 bg-slate-950/40 border-t border-slate-800/80">
+            <div class="p-4 bg-slate-950/40 border-t border-slate-800/80 shrink-0">
                 <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 font-semibold border border-slate-700">
-                        @auth('web') {{ substr(Auth::user()->name ?? 'A', 0, 1) }} @endauth
-                        @auth('peserta') {{ substr(Auth::guard('peserta')->user()->nama_lengkap ?? 'P', 0, 1) }} @endauth
+                    <div class="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 font-semibold border border-slate-700 shrink-0">
+                        A
                     </div>
                     <div class="flex-1 min-w-0">
-                        <p class="text-xs font-semibold text-slate-200 truncate">
-                            @auth('web') {{ Auth::user()->name }} @endauth
-                            @auth('peserta') {{ Auth::guard('peserta')->user()->nama_lengkap }} @endauth
-                        </p>
-                        <p class="text-[11px] text-slate-400 truncate">
-                            @auth('web') Administrator @endauth
-                            @auth('peserta') {{ Auth::guard('peserta')->user()->nomor_peserta }} @endauth
-                        </p>
+                        <p class="text-xs font-semibold text-slate-200 truncate">Administrator</p>
+                        <p class="text-[11px] text-slate-400 truncate">admin@pkl-exam.test</p>
                     </div>
                 </div>
             </div>
@@ -149,23 +181,23 @@
         <div class="flex-1 flex flex-col min-w-0">
 
             <!-- NAVBAR -->
-            <header class="h-16 bg-white border-b border-slate-200/80 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 shadow-sm">
+            <header class="app-header h-16 bg-white border-b border-slate-200/80 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-20 shadow-sm">
 
                 <!-- Left Section: Mobile Toggle & Page Header -->
-                <div class="flex items-center gap-4">
-                    <button @click="sidebarOpen = true" class="md:hidden text-slate-500 hover:text-slate-700 focus:outline-none p-1.5 rounded-lg border border-slate-200">
+                <div class="flex items-center gap-4 min-w-0">
+                    <button @click="sidebarOpen = true" class="md:hidden text-slate-500 hover:text-slate-700 focus:outline-none p-1.5 rounded-lg border border-slate-200 shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     </button>
 
-                    <h1 class="text-lg font-bold text-slate-800 tracking-tight">
-                        {{ $header ?? 'Sistem Seleksi PKL' }}
+                    <h1 class="text-lg font-bold text-slate-800 tracking-tight truncate">
+                        @yield('header', 'Sistem Seleksi PKL')
                     </h1>
                 </div>
 
                 <!-- Right Section: Profile & Actions -->
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-3 shrink-0">
 
-                    <!-- Server Clock Badge (Sangat Penting untuk Ujian) -->
+                    <!-- Server Clock Badge -->
                     <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-600">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span id="server-clock">{{ now()->format('H:i:s') }} WIB</span>
@@ -174,9 +206,8 @@
                     <!-- Profile Dropdown -->
                     <div class="relative" @click.outside="profileDropdownOpen = false">
                         <button @click="profileDropdownOpen = !profileDropdownOpen" class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-100 transition-colors focus:outline-none">
-                            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">
-                                @auth('web') {{ substr(Auth::user()->name ?? 'A', 0, 1) }} @endauth
-                                @auth('peserta') {{ substr(Auth::guard('peserta')->user()->nama_lengkap ?? 'P', 0, 1) }} @endauth
+                            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0">
+                                A
                             </div>
                             <svg class="w-4 h-4 text-slate-500 transition-transform duration-200" :class="profileDropdownOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                         </button>
@@ -189,39 +220,18 @@
                              x-transition:leave="transition ease-in duration-75"
                              x-transition:leave-start="transform opacity-100 scale-100"
                              x-transition:leave-end="transform opacity-0 scale-95"
-                             class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-100 py-1 z-50 divide-y divide-slate-100" x-cloak>
+                             class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-100 py-1 z-30 divide-y divide-slate-100" x-cloak>
 
                             <div class="px-4 py-2.5">
-                                <p class="text-xs font-semibold text-slate-800">
-                                    @auth('web') {{ Auth::user()->name }} @endauth
-                                    @auth('peserta') {{ Auth::guard('peserta')->user()->nama_lengkap }} @endauth
-                                </p>
-                                <p class="text-[11px] text-slate-500 truncate mt-0.5">
-                                    @auth('web') {{ Auth::user()->email }} @endauth
-                                    @auth('peserta') {{ Auth::guard('peserta')->user()->email }} @endauth
-                                </p>
+                                <p class="text-xs font-semibold text-slate-800">Administrator</p>
+                                <p class="text-[11px] text-slate-500 truncate mt-0.5">admin@pkl-exam.test</p>
                             </div>
 
                             <div class="py-1">
-                                @auth('web')
-                                    <form method="POST" action="{{ route('logout') }}">
-                                        @csrf
-                                        <button type="submit" class="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 font-medium flex items-center gap-2">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                                            Keluar (Admin)
-                                        </button>
-                                    </form>
-                                @endauth
-
-                                @auth('peserta')
-                                    <form method="POST" action="{{ route('peserta.logout') }}">
-                                        @csrf
-                                        <button type="submit" class="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 font-medium flex items-center gap-2">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                                            Keluar (Peserta)
-                                        </button>
-                                    </form>
-                                @endauth
+                                <a href="{{ route('peserta.login') }}" class="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 font-medium flex items-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                                    Ke Halaman Login
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -231,7 +241,7 @@
 
             <!-- MAIN CONTENT AREA -->
             <main class="flex-1 p-4 sm:p-6 lg:p-8 bg-slate-50/50">
-                {{ $slot }}
+                @yield('content')
             </main>
 
         </div>

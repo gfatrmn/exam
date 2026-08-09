@@ -19,6 +19,7 @@ class Peserta extends Authenticatable
         'password',
         'asal_instansi',
         'must_change_password',
+        'nomor_telepon'
     ];
 
     // ... sisa kode model
