@@ -64,18 +64,33 @@
          }"
          class="space-y-6">
 
-        <!-- CARD HEADER & ACTION BUTTONS -->
+        <!-- CARD HEADER: DENGAN IKON BANK SOAL (DATABASE) DI KIRI DAN TEKS TER-INDENTASI SEJAJAR DI KANAN -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-                <h2 class="text-lg font-bold text-slate-800 tracking-tight">Bank Soal Ujian</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Kelola pertanyaan, pilihan jawaban, dan kunci jawaban per bidang keahlian.</p>
+
+            <!-- BLOK KIRI: IKON DATABASE/BANK SOAL + (JUDUL & DESKRIPSI) -->
+            <div class="flex items-start gap-3">
+                <!-- Icon Bank Soal / Database -->
+                <svg class="w-9 h-10 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+                </svg>
+
+                <!-- Kolom Kanan Ikon: Judul dan Deskripsi Ter-stack Rapi -->
+                <div class="space-y-0.5">
+                    <h2 class="text-base font-bold text-slate-800 tracking-tight leading-snug">
+                        Bank Soal Ujian
+                    </h2>
+                    <p class="text-xs text-slate-500 leading-normal">
+                        Kelola pertanyaan, pilihan jawaban, dan kunci jawaban per bidang keahlian.
+                    </p>
+                </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
+            <!-- BLOK KANAN: TOMBOL AKSI UTAMA -->
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                 <!-- Tombol Generate AI -->
                 <button @click="aiModal = true"
                         type="button"
-                        class="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2">
+                        class="px-4 py-2.5 rounded-full bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     Generate AI
                 </button>
@@ -83,14 +98,14 @@
                 <!-- Tombol Import Excel -->
                 <button @click="importModal = true"
                         type="button"
-                        class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2">
+                        class="px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                     Import Excel
                 </button>
 
                 <!-- Tombol Halaman Tambah Soal Manual -->
                 <a href="{{ route('admin.soal.create') }}"
-                   class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                   class="px-4 py-2.5 rounded-full bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     Tambah Soal
                 </a>
@@ -193,7 +208,8 @@
                                         {{ $soal->pertanyaan }}
                                     </td>
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                        <span class="px-2.5 py-1 rounded-xl font-bold font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 uppercase">
+                                        <!-- KUNCI JAWABAN: ROUNDED FULL -->
+                                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full font-bold font-mono text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 uppercase">
                                             {{ $soal->kunci_jawaban }}
                                         </span>
                                     </td>
@@ -201,11 +217,12 @@
                                         {{ $soal->bobot_nilai }}
                                     </td>
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                        <!-- TOMBOL AKSI TABEL: ROUNDED FULL -->
                                         <div class="flex items-center justify-center gap-2">
-                                            <a href="{{ route('admin.soal.edit', $soal->id) }}" class="p-2 rounded-xl bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors" title="Edit Soal">
+                                            <a href="{{ route('admin.soal.edit', $soal->id) }}" class="p-2 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors" title="Edit Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                             </a>
-                                            <button @click="openDeleteModal('{{ $soal->id }}', '{{ addslashes($soal->pertanyaan) }}')" type="button" class="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors" title="Hapus Soal">
+                                            <button @click="openDeleteModal('{{ $soal->id }}', '{{ addslashes($soal->pertanyaan) }}')" type="button" class="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors" title="Hapus Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                             </button>
                                         </div>
@@ -254,7 +271,7 @@
 
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div class="flex items-center gap-2">
-                            <div class="p-1.5 rounded-xl bg-purple-50 text-purple-600">
+                            <div class="p-1.5 rounded-full bg-purple-50 text-purple-600">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                             </div>
                             <h3 class="text-base font-bold text-slate-800">Generate Soal via AI</h3>
@@ -289,8 +306,8 @@
                         </div>
 
                         <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
-                            <button type="button" @click="aiModal = false" :disabled="isGeneratingAi" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
-                            <button type="submit" :disabled="isGeneratingAi" class="px-5 py-2.5 rounded-xl bg-purple-600 text-white font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2">
+                            <button type="button" @click="aiModal = false" :disabled="isGeneratingAi" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
+                            <button type="submit" :disabled="isGeneratingAi" class="px-5 py-2.5 rounded-full bg-purple-600 text-white font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2">
                                 <span x-show="!isGeneratingAi">Mulai Generate</span>
                                 <span x-show="isGeneratingAi" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -329,7 +346,7 @@
                         @csrf
                         <div>
                             <label class="font-bold text-slate-700 block mb-1">File Excel / CSV (.xlsx, .csv) <span class="text-rose-500">*</span></label>
-                            <input type="file" name="file_excel" accept=".xlsx, .xls, .csv" required class="w-full text-slate-500 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 border border-slate-200 rounded-xl">
+                            <input type="file" name="file_excel" accept=".xlsx, .xls, .csv" required class="w-full text-slate-500 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 border border-slate-200 rounded-xl">
                         </div>
 
                         <div class="p-3 bg-indigo-50/70 rounded-2xl text-indigo-800 text-[11px] leading-relaxed border border-indigo-100 space-y-1">
@@ -340,8 +357,8 @@
                         </div>
 
                         <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
-                            <button type="button" @click="importModal = false" :disabled="isImporting" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
-                            <button type="submit" :disabled="isImporting" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2">
+                            <button type="button" @click="importModal = false" :disabled="isImporting" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
+                            <button type="submit" :disabled="isImporting" class="px-5 py-2.5 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2">
                                 <span x-show="!isImporting">Mulai Import</span>
                                 <span x-show="isImporting" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -371,7 +388,7 @@
                      x-transition:enter-end="opacity-100 scale-100"
                      class="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl border border-slate-100 my-auto text-center">
 
-                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
+                    <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     </div>
 
@@ -386,11 +403,11 @@
                         @csrf
                         @method('DELETE')
 
-                        <button type="button" @click="deleteModal = false" :disabled="isDeleting" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors text-xs">
+                        <button type="button" @click="deleteModal = false" :disabled="isDeleting" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors text-xs">
                             Batal
                         </button>
 
-                        <button type="submit" :disabled="isDeleting" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-500/20 transition-all text-xs flex items-center gap-2">
+                        <button type="submit" :disabled="isDeleting" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-500/20 transition-all text-xs flex items-center gap-2">
                             <span x-show="!isDeleting">Ya, Hapus Soal</span>
                             <span x-show="isDeleting" x-cloak class="flex items-center gap-2">
                                 <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>

@@ -82,14 +82,29 @@
          }"
          class="space-y-6">
 
-        <!-- CARD HEADER -->
+        <!-- CARD HEADER: DENGAN IKON DI KIRI DAN TEKS TER-INDENTASI SEJAJAR DI KANAN -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-                <h2 class="text-lg font-bold text-slate-800 tracking-tight">Kategori Soal Ujian</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Pengelompokan bank soal untuk ujian NOC, Teknisi, maupun Umum.</p>
+
+            <!-- BLOK KIRI: IKON + (JUDUL & DESKRIPSI) -->
+            <div class="flex items-start gap-3">
+                <!-- Icon Kategori Soal (Seragam dengan Sidebar) -->
+                <svg class="w-9 h-10 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                </svg>
+
+                <!-- Kolom Kanan Ikon: Judul dan Deskripsi Ter-stack Rapi -->
+                <div class="space-y-0.5">
+                    <h2 class="text-base font-bold text-slate-800 tracking-tight leading-snug">
+                        Kategori Soal Ujian
+                    </h2>
+                    <p class="text-xs text-slate-500 leading-normal">
+                        Pengelompokan bank soal untuk ujian NOC, Teknisi, maupun Umum.
+                    </p>
+                </div>
             </div>
 
-            <div>
+            <!-- BLOK KANAN: TOMBOL AKSI -->
+            <div class="shrink-0">
                 <button @click="openCreateModal()"
                         type="button"
                         class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">

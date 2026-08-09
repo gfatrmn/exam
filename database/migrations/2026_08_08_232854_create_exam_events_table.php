@@ -19,6 +19,7 @@ return new class extends Migration {
 
             // Index wajib sesuai Section 7.2 PRD
             $table->index(['ujian_peserta_id', 'event_type']);
+            $table->index('occurred_at');
         });
     }
 

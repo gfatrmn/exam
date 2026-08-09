@@ -91,14 +91,29 @@
          }"
          class="space-y-6">
 
-        <!-- CARD HEADER: TEKS DATA PESERTA & TOMBOL AKSI -->
+        <!-- CARD HEADER: DENGAN IKON DI KIRI DAN TEKS TER-INDENTASI SEJAJAR DI KANAN -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-                <h2 class="text-lg font-bold text-slate-800 tracking-tight">Data Peserta</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Kelola akun peserta, nomor kontak, dan impor data massal.</p>
+
+            <!-- BLOK KIRI: IKON + (JUDUL & DESKRIPSI) -->
+            <div class="flex items-start gap-3">
+                <!-- Icon Users (Kolom Kiri Sendiri) -->
+                <svg class="w-9 h-10 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+
+                <!-- Kolom Kanan Ikon: Judul dan Deskripsi Ter-stack Rapi -->
+                <div class="space-y-0.5">
+                    <h2 class="text-base font-bold text-slate-800 tracking-tight leading-snug">
+                        Data Peserta
+                    </h2>
+                    <p class="text-xs text-slate-500 leading-normal">
+                        Kelola akun peserta, nomor kontak, dan impor data massal.
+                    </p>
+                </div>
             </div>
 
-            <div class="flex items-center gap-2.5">
+            <!-- BLOK KANAN: TOMBOL AKSI -->
+            <div class="flex items-center gap-2.5 shrink-0">
                 <button @click="openImportModal()"
                         type="button"
                         class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 shadow-sm transition-all flex items-center gap-2">
