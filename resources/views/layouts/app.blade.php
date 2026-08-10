@@ -61,6 +61,12 @@
 
 <body class="h-full text-slate-800 antialiased selection:bg-indigo-500 selection:text-white" x-data="{ sidebarOpen: false, profileDropdownOpen: false }">
 
+    @php
+        $currentUser = Auth::guard('web')->user() ?? Auth::guard('peserta')->user();
+        $userName = $currentUser->name ?? $currentUser->nama_lengkap ?? 'Pengguna';
+        $userEmail = $currentUser->email ?? $currentUser->nomor_peserta ?? '-';
+        $initial = strtoupper(substr($userName, 0, 1));
+    @endphp
 
     <div class="app-shell flex flex-col md:flex-row relative w-full max-w-[100vw]">
 
@@ -197,11 +203,11 @@
                 <div class="flex items-center gap-3">
                     <div
                         class="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 font-semibold border border-slate-700 shrink-0">
-                        A
+                        {{ $initial }}
                     </div>
                     <div class="flex-1 min-w-0">
-                        <p class="text-xs font-semibold text-slate-200 truncate">Administrator</p>
-                        <p class="text-[11px] text-slate-400 truncate">admin@pkl-exam.test</p>
+                        <p class="text-xs font-semibold text-slate-200 truncate">{{ $userName }}</p>
+                        <p class="text-[11px] text-slate-400 truncate">{{ $userEmail }}</p>
                     </div>
                 </div>
             </div>
@@ -248,7 +254,7 @@
                             class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-100 transition-colors focus:outline-none">
                             <div
                                 class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0">
-                                A
+                                {{ $initial }}
                             </div>
                             <svg class="w-4 h-4 text-slate-500 transition-transform duration-200"
                                 :class="profileDropdownOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor"
@@ -269,19 +275,23 @@
                             x-cloak>
 
                             <div class="px-4 py-2.5">
-                                <p class="text-xs font-semibold text-slate-800">Administrator</p>
-                                <p class="text-[11px] text-slate-500 truncate mt-0.5">admin@pkl-exam.test</p>
+                                <p class="text-xs font-semibold text-slate-800 truncate">{{ $userName }}</p>
+                                <p class="text-[11px] text-slate-500 truncate mt-0.5">{{ $userEmail }}</p>
                             </div>
 
                             <div class="py-1">
-                                <a href="{{ route('peserta.login') }}"
-                                    class="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 font-medium flex items-center gap-2">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                                    </svg>
-                                    Ke Halaman Login
-                                </a>
+                                <!-- Form Logout Resmi dengan POST & CSRF Token -->
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit"
+                                        class="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 font-medium flex items-center gap-2">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                        </svg>
+                                        Keluar Sistem
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     </div>

@@ -7,67 +7,67 @@ use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\PesertaController as AdminPesertaController;
 use App\Http\Controllers\Admin\SoalController;
 use App\Http\Controllers\Admin\UjianController as AdminUjianController;
-use App\Http\Controllers\Peserta\AuthController as PesertaAuthController;
+
+use App\Http\Controllers\Auth\AuthController;
+
 use App\Http\Controllers\Peserta\DashboardController as PesertaDashboardController;
 use App\Http\Controllers\Peserta\ExamController as PesertaExamController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Root Route
+| 1. ROOT & LOGIN UNIVERSAL (ADMIN & PESERTA)
 |--------------------------------------------------------------------------
 */
 Route::get('/', function () {
-    return redirect()->route('peserta.login');
+    return redirect()->route('login');
 });
+
+// Login Universal (Dapat diakses oleh siapa saja yang belum login)
+Route::middleware(['guest:web', 'guest:peserta'])->group(function () {
+    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+});
+
+// Logout Universal (Mencakup Guard Admin & Peserta)
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
 
 /*
 |--------------------------------------------------------------------------
-| 1. AREA PESERTA
+| 2. AREA PESERTA (PROTECTED: auth:peserta)
 |--------------------------------------------------------------------------
 */
-Route::prefix('peserta')->name('peserta.')->group(function () {
+Route::prefix('peserta')->name('peserta.')->middleware(['auth:peserta'])->group(function () {
 
-    // 1.1 Auth Routes Peserta (Hanya untuk yang BELUM Login)
-    Route::middleware(['guest:peserta'])->group(function () {
-        Route::get('/login', [PesertaAuthController::class, 'showLoginForm'])->name('login');
-        Route::post('/login', [PesertaAuthController::class, 'login'])->name('login.post');
-    });
+    // Dashboard Utama Peserta
+    Route::get('/dashboard', [PesertaDashboardController::class, 'index'])->name('dashboard');
 
-    // 1.2 Authenticated Peserta Routes (Hanya untuk yang SUDAH Login)
-    Route::middleware(['auth:peserta'])->group(function () {
+    // Flow Pengerjaan Ujian
+    Route::prefix('ujian')->name('ujian.')->group(function () {
+        // Instruksi & Konfirmasi Ujian
+        Route::get('/{ujian}/welcome', [PesertaExamController::class, 'welcome'])->name('welcome');
 
-        // Logout Peserta
-        Route::post('/logout', [PesertaAuthController::class, 'logout'])->name('logout');
+        // Start / Resume Attempt
+        Route::post('/{ujian}/start', [PesertaExamController::class, 'start'])->name('start');
 
-        // Dashboard Utama Peserta
-        Route::get('/dashboard', [PesertaDashboardController::class, 'index'])->name('dashboard');
+        // Lembar Pengerjaan Soal
+        Route::get('/{ujian}', [PesertaExamController::class, 'show'])->name('show');
 
-        // Flow Pengerjaan Ujian
-        Route::prefix('ujian')->name('ujian.')->group(function () {
-            // Instruksi & Konfirmasi Ujian
-            Route::get('/{ujian}/welcome', [PesertaExamController::class, 'welcome'])->name('welcome');
+        // Engine Auto-Save Async & Anti-Curang Logger
+        Route::post('/{ujian}/save-answer', [PesertaExamController::class, 'saveAnswer'])->name('save-answer');
+        Route::post('/{ujian}/log-event', [PesertaExamController::class, 'logEvent'])->name('log-event');
 
-            // Start / Resume Attempt
-            Route::post('/{ujian}/start', [PesertaExamController::class, 'start'])->name('start');
-
-            // Lembar Pengerjaan Soal
-            Route::get('/{ujian}', [PesertaExamController::class, 'show'])->name('show');
-
-            // Engine Auto-Save Async & Anti-Curang Logger
-            Route::post('/{ujian}/save-answer', [PesertaExamController::class, 'saveAnswer'])->name('save-answer');
-            Route::post('/{ujian}/log-event', [PesertaExamController::class, 'logEvent'])->name('log-event');
-
-            // Submit & Halaman Selesai
-            Route::post('/{ujian}/submit', [PesertaExamController::class, 'submit'])->name('submit');
-            Route::get('/{ujian}/selesai', [PesertaExamController::class, 'selesai'])->name('selesai');
-        });
+        // Submit & Halaman Selesai
+        Route::post('/{ujian}/submit', [PesertaExamController::class, 'submit'])->name('submit');
+        Route::get('/{ujian}/selesai', [PesertaExamController::class, 'selesai'])->name('selesai');
     });
 });
 
+
 /*
 |--------------------------------------------------------------------------
-| 2. AREA ADMIN
+| 3. AREA ADMIN (PROTECTED: auth:web)
 |--------------------------------------------------------------------------
 */
 Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function () {
@@ -114,10 +114,3 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
         Route::get('/{ujian}/export-pdf', [AdminHasilController::class, 'exportPdf'])->name('export.pdf');
     });
 });
-
-/*
-|--------------------------------------------------------------------------
-| 3. BREEZE AUTH ROUTES (Admin Standard Login)
-|--------------------------------------------------------------------------
-*/
-require __DIR__ . '/auth.php';

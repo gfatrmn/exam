@@ -34,7 +34,7 @@
                 </div>
             @endif
 
-            <form action="{{ route('peserta.login.post') }}" method="POST" @submit="loading = true" class="space-y-4">
+            <form action="{{ route('login.post') }}" method="POST" @submit="loading = true" class="space-y-4">
                 @csrf
 
                 <!-- FIELD NAMA LENGKAP -->
