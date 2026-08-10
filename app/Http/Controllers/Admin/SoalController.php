@@ -209,7 +209,6 @@ class SoalController extends Controller
 
             return redirect()->route('admin.soal.index')
                 ->with('success', "Berhasil merancang dan menyimpan {$successCount} soal baru via AI!");
-
         } catch (\Exception $e) {
             // Menampilkan riwayat error sebenarnya agar terdeteksi kendala utama
             return redirect()->route('admin.soal.index')
@@ -220,7 +219,7 @@ class SoalController extends Controller
     /**
      * Menghapus soal.
      */
-    public function destroy(int|string $id): RedirectResponse
+    public function destroy(Request $request, int|string $id)
     {
         $soal = Soal::findOrFail((int) $id);
 
@@ -230,6 +229,20 @@ class SoalController extends Controller
             }
             $soal->delete();
         });
+
+        // Jika dipanggil via AJAX (fetch / XHR) dari Alpine.js
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Soal berhasil dihapus dari bank soal.'
+            ]);
+        }
+
+        // Jika dipanggil via Form Submit biasa (Fallback)
+        if ($request->filled('redirect_url')) {
+            return redirect($request->input('redirect_url'))
+                ->with('success', 'Soal berhasil dihapus dari bank soal.');
+        }
 
         return redirect()->route('admin.soal.index')
             ->with('success', 'Soal berhasil dihapus dari bank soal.');

@@ -16,15 +16,39 @@
 
             searchQuery: '{{ addslashes($search ?? '') }}',
             selectedKategoriFilter: '{{ $kategoriId ?? '' }}',
+            currentPageUrl: window.location.href,
 
             deleteTarget: { id: '', pertanyaan: '' },
 
-            // Real-time Fetch Data / Search per-huruf tanpa reload halaman
+            // Real-time Fetch Data / Search / Filter Kategori / Paginasi
             async fetchData(url = null) {
                 this.isLoading = true;
                 const query = this.searchQuery.trim();
                 const kat = this.selectedKategoriFilter;
-                let targetUrl = url || '{{ route("admin.soal.index") }}?search=' + encodeURIComponent(query) + '&kategori_id=' + encodeURIComponent(kat);
+
+                let targetUrl;
+
+                if (url) {
+                    // Dipanggil dari klik link Paginasi
+                    let parsedUrl = new URL(url, window.location.origin);
+
+                    if (query) parsedUrl.searchParams.set('search', query);
+                    else parsedUrl.searchParams.delete('search');
+
+                    if (kat) parsedUrl.searchParams.set('kategori_id', kat);
+                    else parsedUrl.searchParams.delete('kategori_id');
+
+                    targetUrl = parsedUrl.toString();
+                } else {
+                    // Dipanggil dari filter dropdown Kategori atau input Search (Otomatis Reset ke Halaman 1)
+                    let baseUrl = '{{ route("admin.soal.index") }}';
+                    let params = new URLSearchParams();
+
+                    if (query) params.append('search', query);
+                    if (kat) params.append('kategori_id', kat);
+
+                    targetUrl = baseUrl + (params.toString() ? '?' + params.toString() : '');
+                }
 
                 try {
                     let response = await fetch(targetUrl, {
@@ -42,6 +66,7 @@
                         }
 
                         history.pushState(null, '', targetUrl);
+                        this.currentPageUrl = targetUrl;
                     }
                 } catch (error) {
                     console.error('Gagal mengambil data:', error);
@@ -60,21 +85,50 @@
                 this.deleteTarget = { id: id, pertanyaan: pertanyaan };
                 this.isDeleting = false;
                 this.deleteModal = true;
+            },
+
+            // PROSES HAPUS SOAL VIA AJAX
+            async submitDelete() {
+                this.isDeleting = true;
+                const deleteUrl = '{{ url("admin/soal") }}/' + this.deleteTarget.id;
+
+                try {
+                    let response = await fetch(deleteUrl, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            _method: 'DELETE'
+                        })
+                    });
+
+                    if (response.ok) {
+                        this.deleteModal = false;
+                        await this.fetchData(this.currentPageUrl);
+                    } else {
+                        alert('Gagal menghapus data soal.');
+                    }
+                } catch (error) {
+                    console.error('Error delete:', error);
+                    alert('Terjadi kesalahan saat menghapus data.');
+                } finally {
+                    this.isDeleting = false;
+                }
             }
          }"
          class="space-y-6">
 
-        <!-- CARD HEADER: DENGAN IKON BANK SOAL (DATABASE) DI KIRI DAN TEKS TER-INDENTASI SEJAJAR DI KANAN -->
+        <!-- CARD HEADER -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-
-            <!-- BLOK KIRI: IKON DATABASE/BANK SOAL + (JUDUL & DESKRIPSI) -->
             <div class="flex items-start gap-3">
-                <!-- Icon Bank Soal / Database -->
                 <svg class="w-9 h-10 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
                 </svg>
 
-                <!-- Kolom Kanan Ikon: Judul dan Deskripsi Ter-stack Rapi -->
                 <div class="space-y-0.5">
                     <h2 class="text-base font-bold text-slate-800 tracking-tight leading-snug">
                         Bank Soal Ujian
@@ -85,9 +139,7 @@
                 </div>
             </div>
 
-            <!-- BLOK KANAN: TOMBOL AKSI UTAMA -->
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <!-- Tombol Generate AI -->
                 <button @click="aiModal = true"
                         type="button"
                         class="px-4 py-2.5 rounded-full bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2">
@@ -95,7 +147,6 @@
                     Generate AI
                 </button>
 
-                <!-- Tombol Import Excel -->
                 <button @click="importModal = true"
                         type="button"
                         class="px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2">
@@ -103,7 +154,6 @@
                     Import Excel
                 </button>
 
-                <!-- Tombol Halaman Tambah Soal Manual -->
                 <a href="{{ route('admin.soal.create') }}"
                    class="px-4 py-2.5 rounded-full bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
@@ -123,32 +173,13 @@
             </div>
         @endif
 
-        @if (session('error') || $errors->any())
-            <div class="p-4 rounded-2xl bg-rose-50/90 border border-rose-200 text-rose-800 text-xs font-medium space-y-1.5 shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2.5 font-bold">
-                        <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>{{ session('error') ?? 'Terdapat kesalahan pada inputan:' }}</span>
-                    </div>
-                    <button onclick="this.parentElement.parentElement.remove()" class="text-rose-600 hover:text-rose-800 font-bold p-1">&times;</button>
-                </div>
-                @if ($errors->any())
-                    <ul class="list-disc list-inside pl-7 text-[11px] text-rose-700 space-y-0.5">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                @endif
-            </div>
-        @endif
-
         <!-- TABEL DATA SOAL & FILTER -->
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <h3 class="text-sm font-bold text-slate-800">Daftar Pertanyaan</h3>
 
                 <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-                    <!-- Dropdown Filter Kategori -->
+                    <!-- FILTER KATEGORI -->
                     <select x-model="selectedKategoriFilter"
                             @change="fetchData()"
                             class="w-full sm:w-52 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
@@ -158,11 +189,11 @@
                         @endforeach
                     </select>
 
-                    <!-- Search Input -->
+                    <!-- INPUT SEARCH -->
                     <div class="w-full sm:w-64 relative">
                         <input type="text"
                                x-model="searchQuery"
-                               @input.debounce.250ms="fetchData()"
+                               @input.debounce.300ms="fetchData()"
                                placeholder="Cari pertanyaan..."
                                class="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all">
 
@@ -208,7 +239,6 @@
                                         {{ $soal->pertanyaan }}
                                     </td>
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                        <!-- KUNCI JAWABAN: ROUNDED FULL -->
                                         <span class="inline-flex items-center justify-center w-7 h-7 rounded-full font-bold font-mono text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 uppercase">
                                             {{ $soal->kunci_jawaban }}
                                         </span>
@@ -217,7 +247,6 @@
                                         {{ $soal->bobot_nilai }}
                                     </td>
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                        <!-- TOMBOL AKSI TABEL: ROUNDED FULL -->
                                         <div class="flex items-center justify-center gap-2">
                                             <a href="{{ route('admin.soal.edit', $soal->id) }}" class="p-2 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors" title="Edit Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -239,36 +268,23 @@
                     </table>
                 </div>
 
-                <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <div class="text-xs text-slate-500 font-medium">
-                        Total: <span class="font-bold text-slate-800">{{ $soals->total() }}</span> Soal
+                <!-- FOOTER TABEL: TEKS INFO + PAGINASI -->
+                <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                    <div class="text-slate-500 font-medium">
+                        Menampilkan <span class="font-bold text-slate-800">{{ $soals->firstItem() ?? 0 }}</span> - <span class="font-bold text-slate-800">{{ $soals->lastItem() ?? 0 }}</span> dari <span class="font-bold text-slate-800">{{ $soals->total() }}</span> soal
                     </div>
-                    <div>{{ $soals->links() }}</div>
+
+                    <div class="pagination-wrapper">
+                        {{ $soals->links() }}
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- ========================================================================= -->
-        <!-- MODALS AREA -->
-        <!-- ========================================================================= -->
-
-        <!-- MODAL GENERATE SOAL AI -->
+        <!-- MODAL GENERATE AI -->
         <template x-teleport="body">
-            <div x-show="aiModal"
-                 x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0"
-                 x-transition:enter-end="opacity-100"
-                 x-transition:leave="transition ease-in duration-150"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
-                 class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto" x-cloak>
-
-                <div @click.outside="if(!isGeneratingAi) aiModal = false"
-                     x-transition:enter="transition ease-out duration-200"
-                     x-transition:enter-start="opacity-0 scale-95"
-                     x-transition:enter-end="opacity-100 scale-100"
-                     class="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-slate-100 my-auto">
-
+            <div x-show="aiModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+                <div @click.outside="if(!isGeneratingAi) aiModal = false" class="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-slate-100 my-auto">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div class="flex items-center gap-2">
                             <div class="p-1.5 rounded-full bg-purple-50 text-purple-600">
@@ -322,21 +338,8 @@
 
         <!-- MODAL IMPORT EXCEL -->
         <template x-teleport="body">
-            <div x-show="importModal"
-                 x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0"
-                 x-transition:enter-end="opacity-100"
-                 x-transition:leave="transition ease-in duration-150"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
-                 class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto" x-cloak>
-
-                <div @click.outside="importModal = false"
-                     x-transition:enter="transition ease-out duration-200"
-                     x-transition:enter-start="opacity-0 scale-95"
-                     x-transition:enter-end="opacity-100 scale-100"
-                     class="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-slate-100 my-auto">
-
+            <div x-show="importModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+                <div @click.outside="importModal = false" class="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-slate-100 my-auto">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <h3 class="text-base font-bold text-slate-800">Import Soal dari Excel</h3>
                         <button type="button" @click="importModal = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold leading-none">&times;</button>
@@ -373,21 +376,8 @@
 
         <!-- MODAL HAPUS SOAL -->
         <template x-teleport="body">
-            <div x-show="deleteModal"
-                 x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0"
-                 x-transition:enter-end="opacity-100"
-                 x-transition:leave="transition ease-in duration-150"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
-                 class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto" x-cloak>
-
-                <div @click.outside="deleteModal = false"
-                     x-transition:enter="transition ease-out duration-200"
-                     x-transition:enter-start="opacity-0 scale-95"
-                     x-transition:enter-end="opacity-100 scale-100"
-                     class="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl border border-slate-100 my-auto text-center">
-
+            <div x-show="deleteModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+                <div @click.outside="deleteModal = false" class="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl border border-slate-100 my-auto text-center">
                     <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     </div>
@@ -399,36 +389,115 @@
                         </p>
                     </div>
 
-                    <form :action="'{{ url('admin/soal') }}/' + deleteTarget.id" method="POST" @submit="isDeleting = true" class="flex justify-center gap-2.5 pt-2">
-                        @csrf
-                        @method('DELETE')
-
+                    <div class="flex justify-center gap-2.5 pt-2">
                         <button type="button" @click="deleteModal = false" :disabled="isDeleting" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors text-xs">
                             Batal
                         </button>
 
-                        <button type="submit" :disabled="isDeleting" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-500/20 transition-all text-xs flex items-center gap-2">
+                        <button type="button" @click="submitDelete()" :disabled="isDeleting" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-500/20 transition-all text-xs flex items-center gap-2">
                             <span x-show="!isDeleting">Ya, Hapus Soal</span>
                             <span x-show="isDeleting" x-cloak class="flex items-center gap-2">
                                 <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                                 Menghapus...
                             </span>
                         </button>
-                    </form>
+                    </div>
                 </div>
             </div>
         </template>
     </div>
 
-    <!-- SCRIPT INTERCEPT PAGINASI TANPA REFRESH -->
+    <!-- STYLING CSS PAGINASI CLEAN -->
+    <style>
+        .pagination-wrapper nav > div:first-child,
+        .pagination-wrapper nav p {
+            display: none !important;
+        }
+
+        .pagination-wrapper nav {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 0.5rem !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            border: none !important;
+        }
+
+        .pagination-wrapper nav a,
+        .pagination-wrapper nav span {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            text-decoration: none !important;
+        }
+
+        .pagination-wrapper nav a * {
+            pointer-events: none !important;
+        }
+
+        .pagination-wrapper nav a {
+            min-width: 1.85rem !important;
+            height: 1.85rem !important;
+            padding: 0 0.35rem !important;
+            font-size: 0.75rem !important;
+            font-weight: 600 !important;
+            color: #64748b !important;
+            border-radius: 9999px !important;
+            cursor: pointer !important;
+            transition: all 0.2s ease-in-out !important;
+        }
+
+        .pagination-wrapper nav a:hover {
+            color: #4f46e5 !important;
+            background-color: #f1f5f9 !important;
+        }
+
+        .pagination-wrapper nav span[aria-current="page"] span,
+        .pagination-wrapper nav span[aria-current="page"] {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            min-width: 2rem !important;
+            height: 2rem !important;
+            padding: 0 0.4rem !important;
+            border-radius: 9999px !important;
+            background-color: #5850ec !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            font-size: 0.8rem !important;
+            box-shadow: 0 0 12px 2px rgba(88, 80, 236, 0.35) !important;
+        }
+
+        .pagination-wrapper nav span[aria-disabled="true"] span,
+        .pagination-wrapper nav span[aria-disabled="true"] {
+            color: #cbd5e1 !important;
+            font-size: 0.75rem !important;
+            cursor: not-allowed !important;
+        }
+
+        .pagination-wrapper nav svg {
+            width: 0.85rem !important;
+            height: 0.85rem !important;
+        }
+    </style>
+
+    <!-- SCRIPT INTERCEPT PAGINASI AJAX TANPA REFRESH HALAMAN -->
     <script>
         document.addEventListener('click', function (e) {
-            const link = e.target.closest('#tableWrapper .pagination a');
+            const link = e.target.closest('.pagination-wrapper a');
             if (link) {
                 e.preventDefault();
+                const targetUrl = link.getAttribute('href');
+                if (!targetUrl || targetUrl === '#') return;
+
                 const alpineComponent = Alpine.$data(document.querySelector('[x-data]'));
                 if (alpineComponent && typeof alpineComponent.fetchData === 'function') {
-                    alpineComponent.fetchData(link.href);
+                    alpineComponent.fetchData(targetUrl);
+                } else {
+                    window.location.href = targetUrl;
                 }
             }
         });

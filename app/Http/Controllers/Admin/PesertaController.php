@@ -3,21 +3,24 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Imports\PesertaImport;
 use App\Models\Peserta;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
+use Maatwebsite\Excel\Validators\ValidationException;
 
 class PesertaController extends Controller
 {
     /**
-     * Tampilkan daftar peserta dengan pencarian dan paginasi yang dioptimasi.
+     * Tampilkan daftar peserta dengan pencarian, paginasi, dan dukungan AJAX Fetch.
      */
     public function index(Request $request)
     {
-        $search = trim($request->input('search', ''));
+        $search = trim((string) $request->input('search', ''));
 
         $pesertas = Peserta::query()
             ->when($search !== '', function ($query) use ($search) {
@@ -53,10 +56,7 @@ class PesertaController extends Controller
 
         DB::beginTransaction();
         try {
-            // Generate Nomor Peserta Unik di Level Server: PKL-YYYYMMDD-XXXX
             $nomorPeserta = $this->generateUniqueNomorPeserta();
-
-            // Generate Random Plain Password untuk dibagikan oleh Admin
             $randomPassword = Str::random(8);
 
             Peserta::create([
@@ -77,6 +77,45 @@ class PesertaController extends Controller
             return redirect()->back()
                 ->withInput()
                 ->with('error', 'Gagal menambahkan peserta: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Import data peserta massal dari file Excel (.xlsx, .xls) atau CSV.
+     * Menggunakan package Maatwebsite\Excel untuk parsing performa tinggi dan validasi otomatis.
+     */
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file_excel' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'], // Max 5MB
+        ], [
+            'file_excel.required' => 'Silakan pilih file Excel / CSV terlebih dahulu.',
+            'file_excel.mimes'    => 'Format file harus berupa .xlsx, .xls, atau .csv',
+            'file_excel.max'      => 'Ukuran file tidak boleh melebihi 5 MB.',
+        ]);
+
+        try {
+            // Impor menggunakan class App\Imports\PesertaImport
+            Excel::import(new PesertaImport, $request->file('file_excel'));
+
+            return redirect()->route('admin.peserta.index')
+                ->with('success', 'Data peserta berhasil diimpor secara massal.');
+
+        } catch (ValidationException $e) {
+            $failures = $e->failures();
+            $errorMessages = [];
+
+            foreach ($failures as $failure) {
+                $errorMessages[] = "Baris " . $failure->row() . ": " . implode(', ', $failure->errors());
+            }
+
+            return redirect()->back()
+                ->with('error', 'Gagal mengimpor data karena terdapat kesalahan validasi pada isi file:')
+                ->withErrors($errorMessages);
+
+        } catch (\Exception $e) {
+            return redirect()->back()
+                ->with('error', 'Terjadi kesalahan saat memproses file import: ' . $e->getMessage());
         }
     }
 
@@ -109,17 +148,23 @@ class PesertaController extends Controller
     }
 
     /**
-     * Hapus peserta dari sistem.
+     * Hapus peserta dari sistem (Mendukung AJAX dan HTTP Normal).
      */
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         $peserta = Peserta::findOrFail($id);
 
-        // Gunakan forceDelete() agar terhapus permanen meski model pakai SoftDeletes
         if (method_exists($peserta, 'forceDelete')) {
             $peserta->forceDelete();
         } else {
             $peserta->delete();
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Data peserta berhasil dihapus.'
+            ]);
         }
 
         return redirect()->route('admin.peserta.index')

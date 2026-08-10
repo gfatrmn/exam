@@ -41,10 +41,26 @@
         </div>
     </div>
 
-    <!-- STATS SUMMARY CARDS CONTAINER (5 CARD SEJAJAR & TEKS PESERTA DIPERBESAR) -->
-    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.875rem;" class="text-xs">
+    <!-- STATS SUMMARY CARDS CONTAINER (2 BARIS x 3 CARD SEJAJAR) -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
 
-        <!-- CARD 1: IN PROGRESS -->
+        <!-- BARIS 1 / CARD 1: TOTAL PESERTA -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-600 shrink-0 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+            </div>
+            <div class="space-y-0.5 overflow-hidden">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">Total Peserta</span>
+                <div class="flex items-baseline gap-1.5">
+                    <p class="text-2xl font-black text-slate-800" x-text="summary.total_assigned || summary.total_peserta || 0"></p>
+                    <span class="text-xs font-bold text-slate-500 uppercase">Peserta</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- BARIS 1 / CARD 2: MENGERJAKAN -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 shrink-0 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -60,7 +76,7 @@
             </div>
         </div>
 
-        <!-- CARD 2: SUBMITTED -->
+        <!-- BARIS 1 / CARD 3: SUDAH SUBMIT -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 shrink-0 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -76,7 +92,7 @@
             </div>
         </div>
 
-        <!-- CARD 3: BELUM LOGIN -->
+        <!-- BARIS 2 / CARD 1: BELUM LOGIN -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-500 shrink-0 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -86,13 +102,13 @@
             <div class="space-y-0.5 overflow-hidden">
                 <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">Belum Login</span>
                 <div class="flex items-baseline gap-1.5">
-                    <p class="text-2xl font-black text-slate-600" x-text="summary.total_assigned || summary.assigned || 0"></p>
+                    <p class="text-2xl font-black text-slate-600" x-text="summary.assigned || summary.belum_login || 0"></p>
                     <span class="text-xs font-bold text-slate-500 uppercase">Peserta</span>
                 </div>
             </div>
         </div>
 
-        <!-- CARD 4: WAKTU HABIS -->
+        <!-- BARIS 2 / CARD 2: WAKTU HABIS -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 shrink-0 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -108,7 +124,7 @@
             </div>
         </div>
 
-        <!-- CARD 5: TERINDIKASI CURANG -->
+        <!-- BARIS 2 / CARD 3: INDIKASI CURANG -->
         <div class="bg-white rounded-2xl p-4 border border-rose-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3 bg-rose-50/20">
             <div class="w-10 h-10 rounded-2xl bg-rose-100/80 text-rose-600 shrink-0 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -118,7 +134,7 @@
             <div class="space-y-0.5 overflow-hidden">
                 <span class="text-[10px] font-bold text-rose-600 uppercase tracking-wider block truncate">Indikasi Curang</span>
                 <div class="flex items-baseline gap-1.5">
-                    <p class="text-2xl font-black text-rose-600" x-text="summary.high_violation || 0"></p>
+                    <p class="text-2xl font-black text-rose-600" x-text="summary.high_violation || summary.indikasi_curang || 0"></p>
                     <span class="text-xs font-bold text-rose-700 uppercase">Peserta</span>
                 </div>
             </div>
@@ -201,7 +217,7 @@
                                 </span>
                             </td>
 
-                            <!-- Aksi Admin: ROUNDED FULL -->
+                            <!-- Aksi Admin -->
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <div class="flex items-center justify-center gap-1.5">
                                     <button @click="openExtModal(item)" type="button" class="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-600 font-bold hover:bg-indigo-100 transition-colors" title="+ Waktu">

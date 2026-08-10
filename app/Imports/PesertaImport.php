@@ -8,30 +8,47 @@ use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
+use Maatwebsite\Excel\Concerns\WithBatchInserts;
+use Maatwebsite\Excel\Concerns\WithChunkReading;
 
-class PesertaImport implements ToModel, WithHeadingRow, WithValidation
+class PesertaImport implements ToModel, WithHeadingRow, WithValidation, WithBatchInserts, WithChunkReading
 {
     public function model(array $row)
     {
-        // Generasi password acak 8 karakter jika tidak ditentukan di Excel
-        $randomPassword = $row['password'] ?? Str::random(8);
+        // Generasi nomor peserta otomatis jika kolom di Excel kosong
+        $nomorPeserta = !empty($row['nomor_peserta'])
+            ? trim($row['nomor_peserta'])
+            : 'PKL-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
+
+        $randomPassword = !empty($row['password']) ? $row['password'] : Str::random(8);
 
         return new Peserta([
-            'nomor_peserta'        => $row['nomor_peserta'],
-            'nama_lengkap'         => $row['nama_lengkap'],
-            'email'                => $row['email'],
+            'nomor_peserta'        => $nomorPeserta,
+            'nama_lengkap'         => strip_tags(trim($row['nama_lengkap'])),
+            'email'                => strtolower(trim($row['email'])),
+            'nomor_telepon'        => !empty($row['nomor_telepon']) ? trim($row['nomor_telepon']) : '-',
             'password'             => Hash::make($randomPassword),
-            'asal_instansi'        => $row['asal_instansi'] ?? null,
-            'must_change_password' => true,
+            'asal_instansi'        => !empty($row['asal_instansi']) ? strip_tags(trim($row['asal_instansi'])) : null,
         ]);
     }
 
     public function rules(): array
     {
         return [
-            '*.nomor_peserta' => 'required|unique:peserta,nomor_peserta',
-            '*.nama_lengkap'  => 'required|string|max:255',
-            '*.email'         => 'required|email|unique:peserta,email',
+            '*.nama_lengkap' => 'required|string|max:255',
+            '*.email'        => 'required|email|unique:peserta,email',
         ];
+    }
+
+    // Batch insert 100 row per eksekusi query (Performa Tinggi)
+    public function batchSize(): int
+    {
+        return 100;
+    }
+
+    // Membaca per-chunk 100 baris (Hemat Memori RAM)
+    public function chunkSize(): int
+    {
+        return 100;
     }
 }
