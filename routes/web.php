@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\Route;
 | Root Route
 |--------------------------------------------------------------------------
 */
-
 Route::get('/', function () {
     return redirect()->route('peserta.login');
 });
@@ -29,27 +28,40 @@ Route::get('/', function () {
 */
 Route::prefix('peserta')->name('peserta.')->group(function () {
 
-    // Auth Routes Peserta
-    Route::get('/login', [PesertaAuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [PesertaAuthController::class, 'login'])->name('login.store');
-    Route::post('/logout', [PesertaAuthController::class, 'logout'])->name('logout');
+    // 1.1 Auth Routes Peserta (Hanya untuk yang BELUM Login)
+    Route::middleware(['guest:peserta'])->group(function () {
+        Route::get('/login', [PesertaAuthController::class, 'showLoginForm'])->name('login');
+        Route::post('/login', [PesertaAuthController::class, 'login'])->name('login.post');
+    });
 
-    // Force Change Password Flow
-    Route::get('/change-password', [PesertaAuthController::class, 'showChangePasswordForm'])->name('change-password');
-    Route::post('/change-password', [PesertaAuthController::class, 'updatePassword'])->name('change-password.update');
+    // 1.2 Authenticated Peserta Routes (Hanya untuk yang SUDAH Login)
+    Route::middleware(['auth:peserta'])->group(function () {
 
-    // Dashboard Peserta
-    Route::get('/dashboard', [PesertaDashboardController::class, 'index'])->name('dashboard');
-    Route::get('/ujian/{ujian}', [PesertaDashboardController::class, 'showInstructions'])->name('ujian.instructions');
+        // Logout Peserta
+        Route::post('/logout', [PesertaAuthController::class, 'logout'])->name('logout');
 
-    // Exam Engine Routes
-    Route::prefix('exam')->name('exam.')->group(function () {
-        Route::get('/{attempt}', [PesertaExamController::class, 'show'])->name('show');
-        Route::post('/{attempt}/start', [PesertaExamController::class, 'startAttempt'])->name('start');
-        Route::post('/{attempt}/auto-save', [PesertaExamController::class, 'autoSave'])->name('auto-save');
-        Route::post('/{attempt}/event', [PesertaExamController::class, 'logEvent'])->name('event');
-        Route::post('/{attempt}/submit', [PesertaExamController::class, 'submit'])->name('submit');
-        Route::get('/{attempt}/result', [PesertaExamController::class, 'result'])->name('result');
+        // Dashboard Utama Peserta
+        Route::get('/dashboard', [PesertaDashboardController::class, 'index'])->name('dashboard');
+
+        // Flow Pengerjaan Ujian
+        Route::prefix('ujian')->name('ujian.')->group(function () {
+            // Instruksi & Konfirmasi Ujian
+            Route::get('/{ujian}/welcome', [PesertaExamController::class, 'welcome'])->name('welcome');
+
+            // Start / Resume Attempt
+            Route::post('/{ujian}/start', [PesertaExamController::class, 'start'])->name('start');
+
+            // Lembar Pengerjaan Soal
+            Route::get('/{ujian}', [PesertaExamController::class, 'show'])->name('show');
+
+            // Engine Auto-Save Async & Anti-Curang Logger
+            Route::post('/{ujian}/save-answer', [PesertaExamController::class, 'saveAnswer'])->name('save-answer');
+            Route::post('/{ujian}/log-event', [PesertaExamController::class, 'logEvent'])->name('log-event');
+
+            // Submit & Halaman Selesai
+            Route::post('/{ujian}/submit', [PesertaExamController::class, 'submit'])->name('submit');
+            Route::get('/{ujian}/selesai', [PesertaExamController::class, 'selesai'])->name('selesai');
+        });
     });
 });
 
@@ -58,10 +70,13 @@ Route::prefix('peserta')->name('peserta.')->group(function () {
 | 2. AREA ADMIN
 |--------------------------------------------------------------------------
 */
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function () {
 
     // Dashboard Utama Admin
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    // Route Quick Action: Toggle Gerbang Akses Ujian (Global Switch)
+    Route::post('/dashboard/toggle-ujian', [AdminDashboardController::class, 'toggleUjianAkses'])->name('dashboard.toggle-ujian');
 
     // Master Data Peserta
     Route::post('/peserta/import', [AdminPesertaController::class, 'import'])->name('peserta.import');
@@ -79,7 +94,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/soal/generate-ai', [SoalController::class, 'generateAi'])->name('soal.generate-ai');
     Route::resource('/soal', SoalController::class);
 
-    // Manajemen Ujian (Perbaikan Nama Route Toggle Publish)
+    // Manajemen Ujian
     Route::patch('/ujian/{ujian}/toggle-publish', [AdminUjianController::class, 'togglePublish'])->name('ujian.toggle-publish');
     Route::resource('/ujian', AdminUjianController::class);
 
@@ -102,7 +117,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
-| 3. BREEZE AUTH ROUTES
+| 3. BREEZE AUTH ROUTES (Admin Standard Login)
 |--------------------------------------------------------------------------
 */
 require __DIR__ . '/auth.php';

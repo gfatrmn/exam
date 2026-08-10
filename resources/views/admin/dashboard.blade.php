@@ -1,188 +1,331 @@
-<x-app-layout>
-    <x-slot name="title">
-        Dashboard Admin — Sistem Seleksi PKL
-    </x-slot>
+@extends('layouts.app')
 
-    <x-slot name="header">
-        Dashboard Monitoring
-    </x-slot>
+@section('title', 'Dashboard — Admin Seleksi PKL')
+@section('header', 'Ringkasan Sistem Seleksi')
 
-    <div class="space-y-6">
+@section('content')
+<div class="space-y-6">
 
-        <!-- ========================================================================= -->
-        <!-- 1. STATISTIC CARDS (KPIs) -->
-        <!-- ========================================================================= -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-
-            <!-- Card 1: Total Peserta -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Peserta</p>
-                    <h3 class="text-2xl font-bold text-slate-800 mt-1">{{ number_format($stats['total_peserta']) }}</h3>
-                    <p class="text-[11px] text-slate-400 mt-1">Terdaftar dalam sistem</p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                </div>
+    <!-- CARD HEADER DASHBOARD & QUICK TOGGLE -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+            <div class="p-2.5 rounded-2xl bg-indigo-50 text-indigo-600 shrink-0 mt-0.5">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                </svg>
             </div>
-
-            <!-- Card 2: Peserta Sedang Ujian (Active Attempt) -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between relative overflow-hidden">
-                <div class="z-10">
-                    <div class="flex items-center gap-2">
-                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Sedang Ujian</p>
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                    </div>
-                    <h3 class="text-2xl font-bold text-emerald-600 mt-1">{{ number_format($stats['peserta_sedang_uji']) }}</h3>
-                    <p class="text-[11px] text-emerald-700/80 mt-1">Peserta in-progress real-time</p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 z-10">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                </div>
+            <div class="space-y-0.5">
+                <h2 class="text-base font-bold text-slate-800 tracking-tight leading-snug">
+                    Pusat Kontrol & Analitik Seleksi
+                </h2>
+                <p class="text-xs text-slate-500 leading-normal">
+                    Pantau statistik pengerjaan, tingkat kelulusan, dan status ujian peserta secara realtime.
+                </p>
             </div>
-
-            <!-- Card 3: Ujian Selesai / Submitted -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Selesai Dikerjakan</p>
-                    <h3 class="text-2xl font-bold text-slate-800 mt-1">{{ number_format($stats['total_submitted']) }}</h3>
-                    <p class="text-[11px] text-slate-400 mt-1">Attempt submitted / expired</p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </div>
-            </div>
-
-            <!-- Card 4: Rata-Rata Nilai & Pass Rate -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rata-Rata Nilai</p>
-                    <h3 class="text-2xl font-bold text-slate-800 mt-1">{{ $stats['rata_rata_nilai'] }}</h3>
-                    <p class="text-[11px] text-indigo-600 font-medium mt-1">Pass Rate: {{ $graduationStats['persentase_lulus'] }}%</p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                </div>
-            </div>
-
         </div>
 
-        <!-- ========================================================================= -->
-        <!-- 2. MAIN DASHBOARD CONTENT (2 COLUMN GRID) -->
-        <!-- ========================================================================= -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-            <!-- LEFT COLUMN (2 Cols): Jadwal Ujian Aktif -->
-            <div class="lg:col-span-2 space-y-6">
-                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                        <div>
-                            <h2 class="text-base font-bold text-slate-800">Ujian Berlangsung / Aktif</h2>
-                            <p class="text-xs text-slate-500">Daftar sesi ujian yang sedang dipublikasikan</p>
-                        </div>
-                        <a href="{{ route('admin.ujian.index') }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Lihat Semua →</a>
-                    </div>
-
-                    <div class="divide-y divide-slate-100">
-                        @forelse($activeExams as $exam)
-                            <div class="p-6 hover:bg-slate-50/50 transition-colors">
-                                <div class="flex items-start justify-between gap-4">
-                                    <div>
-                                        <div class="flex items-center gap-2">
-                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                                                Active
-                                            </span>
-                                            <span class="text-xs text-slate-400">Durasi: {{ $exam->durasi_menit }} Menit</span>
-                                        </div>
-                                        <h3 class="font-bold text-slate-800 text-base mt-1.5">{{ $exam->judul }}</h3>
-                                        <p class="text-xs text-slate-500 mt-1">Passing Grade: <span class="font-semibold text-slate-700">{{ $exam->passing_grade }}</span></p>
-                                    </div>
-
-                                    <a href="{{ route('admin.monitoring.index', ['ujian_id' => $exam->id]) }}" class="px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 text-xs font-semibold hover:bg-indigo-100 transition-colors shrink-0 flex items-center gap-1.5">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                        Monitor
-                                    </a>
-                                </div>
-
-                                <!-- Progress Bar Peserta -->
-                                <div class="mt-4">
-                                    <div class="flex justify-between text-xs text-slate-500 mb-1.5 font-medium">
-                                        <span>Progres Peserta ({{ $exam->total_completed }} / {{ $exam->total_assigned }} Selesai)</span>
-                                        <span>{{ $exam->total_assigned > 0 ? round(($exam->total_completed / $exam->total_assigned) * 100) : 0 }}%</span>
-                                    </div>
-                                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
-                                        @php
-                                            $pCompleted = $exam->total_assigned > 0 ? ($exam->total_completed / $exam->total_assigned) * 100 : 0;
-                                            $pProgress = $exam->total_assigned > 0 ? ($exam->total_in_progress / $exam->total_assigned) * 100 : 0;
-                                        @endphp
-                                        <div style="width: {{ $pCompleted }}%" class="bg-indigo-600 h-full" title="Selesai"></div>
-                                        <div style="width: {{ $pProgress }}%" class="bg-emerald-400 h-full animate-pulse" title="Sedang Mengerjakan"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        @empty
-                            <div class="p-8 text-center">
-                                <p class="text-sm text-slate-500">Belum ada jadwal ujian yang dipublikasikan/aktif.</p>
-                            </div>
-                        @endforelse
-                    </div>
-                </div>
+        <!-- GLOBAL SWITCH GERBANG UJIAN (Dengan Loading State & Spinner) -->
+        <div class="flex items-center gap-3 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80 shrink-0">
+            <div class="space-y-0.5 text-right pl-2">
+                <p class="text-[11px] font-bold text-slate-700">Gerbang Ujian Peserta</p>
+                <p class="text-[10px] font-semibold {{ $aksesUjianBuka ? 'text-emerald-600' : 'text-rose-600' }}">
+                    {{ $aksesUjianBuka ? '● Berjalan / Dibuka' : '○ Diberhentikan / Ditutup' }}
+                </p>
             </div>
 
-            <!-- RIGHT COLUMN (1 Col): Monitoring Pelanggaran Real-time -->
-            <div class="space-y-6">
-                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
-                    <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-                        <div>
-                            <h2 class="text-base font-bold text-slate-800">Aktivitas & Anti-Cheat</h2>
-                            <p class="text-xs text-slate-500">Peringatan indikasi kecurangan aktif</p>
+            <form action="{{ route('admin.dashboard.toggle-ujian') }}" method="POST" x-data="{ loading: false }" @submit="loading = true">
+                @csrf
+                <button type="submit"
+                        :disabled="loading"
+                        :class="loading ? 'opacity-75 cursor-not-allowed' : ''"
+                        class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm min-w-[110px] justify-center {{ $aksesUjianBuka ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-500/20' : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/20' }}">
+
+                    <!-- Spinner Animasi saat Loading -->
+                    <template x-if="loading">
+                        <svg class="animate-spin w-3.5 h-3.5 text-white shrink-0" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </template>
+
+                    <!-- Icon Default -->
+                    <template x-if="!loading">
+                        <div class="flex items-center gap-1.5">
+                            @if($aksesUjianBuka)
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            @else
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            @endif
                         </div>
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" title="Live Polling"></span>
-                    </div>
+                    </template>
 
-                    <div class="space-y-3">
-                        @forelse($recentAttempts as $attempt)
-                            @php
-                                $totalViolations = $attempt->fullscreen_exit_count + $attempt->tab_switch_count + $attempt->window_blur_count;
-                                $hasHighViolation = $totalViolations >= 3;
-                            @endphp
-                            <div class="p-3 rounded-xl border {{ $hasHighViolation ? 'border-amber-200 bg-amber-50/50' : 'border-slate-100 bg-slate-50/50' }} flex items-start justify-between gap-3">
-                                <div class="min-w-0">
-                                    <p class="text-xs font-bold text-slate-800 truncate">{{ $attempt->peserta->nama_lengkap }}</p>
-                                    <p class="text-[11px] text-slate-500 truncate">{{ $attempt->peserta->nomor_peserta }} • {{ $attempt->ujian->judul }}</p>
+                    <!-- Label Tombol -->
+                    <span x-text="loading ? 'Memproses...' : '{{ $aksesUjianBuka ? 'Tutup Ujian' : 'Buka Ujian' }}'"></span>
+                </button>
+            </form>
+        </div>
+    </div>
 
-                                    <!-- Detail Counter Event -->
-                                    <div class="flex items-center gap-2 mt-2 text-[10px] font-semibold">
-                                        <span class="px-1.5 py-0.5 rounded {{ $attempt->fullscreen_exit_count > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-200 text-slate-600' }}">
-                                            FS Exit: {{ $attempt->fullscreen_exit_count }}
-                                        </span>
-                                        <span class="px-1.5 py-0.5 rounded {{ $attempt->tab_switch_count > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-600' }}">
-                                            Tab Switch: {{ $attempt->tab_switch_count }}
-                                        </span>
-                                    </div>
-                                </div>
+    <!-- NOTIFIKASI SUCCESS -->
+    @if (session('success'))
+        <div class="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between shadow-sm animate-fade-in">
+            <div class="flex items-center gap-2.5">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>{{ session('success') }}</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-800 font-bold p-1">&times;</button>
+        </div>
+    @endif
 
-                                <div class="text-right shrink-0">
-                                    <span class="text-[10px] text-slate-400 block">{{ $attempt->last_activity_at ? $attempt->last_activity_at->diffForHumans() : '-' }}</span>
-                                    @if($hasHighViolation)
-                                        <span class="inline-block text-[10px] font-bold text-amber-600 mt-1">⚠ Mencurigakan</span>
-                                    @endif
-                                </div>
-                            </div>
-                        @empty
-                            <div class="p-6 text-center text-slate-400 text-xs">
-                                Tidak ada aktivitas ujian saat ini.
-                            </div>
-                        @endforelse
-                    </div>
+    <!-- BARIS 1: 4 KARTU STATISTIK KPI UTAMA -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-                    <div class="mt-4 pt-3 border-t border-slate-100 text-center">
-                        <a href="{{ route('admin.monitoring.index') }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Buka Panel Monitoring Detail →</a>
-                    </div>
+        <!-- Total Peserta -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Peserta</span>
+                <div class="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                 </div>
             </div>
+            <div class="flex items-baseline justify-between">
+                <h3 class="text-2xl font-black text-slate-800 tracking-tight">{{ number_format($stats->total_peserta ?? 0) }}</h3>
+                <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">Terdaftar</span>
+            </div>
+        </div>
 
+        <!-- Ujian Selesai -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ujian Selesai</span>
+                <div class="p-2 rounded-xl bg-blue-50 text-blue-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+            <div class="flex items-baseline justify-between">
+                <h3 class="text-2xl font-black text-slate-800 tracking-tight">{{ number_format($stats->total_selesai ?? 0) }}</h3>
+                <span class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
+                    {{ $stats->total_peserta > 0 ? round((($stats->total_selesai ?? 0) / $stats->total_peserta) * 100) : 0 }}% Dari Total
+                </span>
+            </div>
+        </div>
+
+        <!-- Tingkat Kelulusan -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Tingkat Kelulusan</span>
+                <div class="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                </div>
+            </div>
+            <div class="flex items-baseline justify-between">
+                <h3 class="text-2xl font-black text-emerald-600 tracking-tight">{{ $tingkatKelulusan }}%</h3>
+                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    {{ $stats->total_lulus ?? 0 }} Lulus
+                </span>
+            </div>
+        </div>
+
+        <!-- Total Bank Soal -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Bank Soal Aktif</span>
+                <div class="p-2 rounded-xl bg-purple-50 text-purple-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                </div>
+            </div>
+            <div class="flex items-baseline justify-between">
+                <h3 class="text-2xl font-black text-slate-800 tracking-tight">{{ number_format($totalSoal) }}</h3>
+                <span class="text-[10px] font-bold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full">
+                    {{ $totalKategori }} Kategori
+                </span>
+            </div>
         </div>
 
     </div>
-</x-app-layout>
+
+    <!-- BARIS 2: PROGRESS UJIAN REALTIME & TOP INSTANSI -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- PROGRESS PENGERJAAN UJIAN (STATUS PROGRESS BAR) -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-5 lg:col-span-2">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-sm font-bold text-slate-800">Status Pengerjaan Ujian Peserta</h3>
+                <span class="text-[11px] text-slate-400 font-medium">Realtime Aggregation</span>
+            </div>
+
+            <div class="space-y-4 text-xs">
+                <!-- Belum Ujian -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between font-semibold">
+                        <span class="text-slate-600 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span> Belum Mengambil Ujian
+                        </span>
+                        <span class="font-bold text-slate-800">{{ number_format($stats->total_belum ?? 0) }} Peserta</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                        <div class="bg-slate-400 h-2.5 rounded-full transition-all duration-500"
+                             style="width: {{ $stats->total_peserta > 0 ? (($stats->total_belum ?? 0) / $stats->total_peserta) * 100 : 0 }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Sedang Ujian -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between font-semibold">
+                        <span class="text-amber-700 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span> Sedang Mengerjakan Ujian
+                        </span>
+                        <span class="font-bold text-amber-800">{{ number_format($stats->total_mengerjakan ?? 0) }} Peserta</span>
+                    </div>
+                    <div class="w-full bg-amber-50 rounded-full h-2.5 overflow-hidden">
+                        <div class="bg-amber-500 h-2.5 rounded-full transition-all duration-500"
+                             style="width: {{ $stats->total_peserta > 0 ? (($stats->total_mengerjakan ?? 0) / $stats->total_peserta) * 100 : 0 }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Sudah Selesai -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between font-semibold">
+                        <span class="text-indigo-700 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> Selesai Ujian
+                        </span>
+                        <span class="font-bold text-indigo-800">{{ number_format($stats->total_selesai ?? 0) }} Peserta</span>
+                    </div>
+                    <div class="w-full bg-indigo-50 rounded-full h-2.5 overflow-hidden">
+                        <div class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500"
+                             style="width: {{ $stats->total_peserta > 0 ? (($stats->total_selesai ?? 0) / $stats->total_peserta) * 100 : 0 }}%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RATA-RATA NILAI FOOTER -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Rata-rata Nilai Keseluruhan:</span>
+                <span class="font-bold font-mono text-indigo-600 text-sm">
+                    {{ number_format($stats->rata_rata_nilai ?? 0, 1) }} / 100.0
+                </span>
+            </div>
+        </div>
+
+        <!-- TOP 5 INSTANSI / SEKOLAH -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-sm font-bold text-slate-800">Top Asal Instansi</h3>
+                <span class="text-[10px] font-bold text-slate-400 uppercase">Terbanyak</span>
+            </div>
+
+            <div class="space-y-3">
+                @forelse($distribusiInstansi as $instansi)
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-medium text-slate-700 truncate max-w-[180px]" title="{{ $instansi->asal_instansi }}">
+                            {{ $instansi->asal_instansi }}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 font-mono">
+                            {{ $instansi->total }} Peserta
+                        </span>
+                    </div>
+                @empty
+                    <p class="text-xs text-center text-slate-400 py-6">Belum ada data instansi.</p>
+                @endforelse
+            </div>
+        </div>
+
+    </div>
+
+    <!-- BARIS 3: LEADERBOARD SKOR TERTINGGI & SHORTCUT AKSES -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- TABEL LEADERBOARD TOP 5 PESERTA -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden lg:col-span-2">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    Top 5 Nilai Ujian Tertinggi
+                </h3>
+                <a href="{{ route('admin.peserta.index') }}" class="text-xs text-indigo-600 font-semibold hover:underline">Lihat Semua →</a>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                            <th class="py-3 px-4">No. Peserta</th>
+                            <th class="py-3 px-4">Nama Lengkap</th>
+                            <th class="py-3 px-4">Instansi</th>
+                            <th class="py-3 px-4 text-center">Nilai</th>
+                            <th class="py-3 px-4 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs">
+                        @forelse($topPeserta as $top)
+                            <tr class="hover:bg-slate-50/80 transition-colors">
+                                <td class="py-3 px-4 font-mono font-bold text-indigo-600 whitespace-nowrap">
+                                    {{ $top->nomor_peserta }}
+                                </td>
+                                <td class="py-3 px-4 font-semibold text-slate-800">
+                                    {{ $top->nama_lengkap }}
+                                </td>
+                                <td class="py-3 px-4 text-slate-600">
+                                    {{ $top->asal_instansi ?? '—' }}
+                                </td>
+                                <td class="py-3 px-4 text-center font-bold font-mono text-slate-800">
+                                    {{ $top->nilai }}
+                                </td>
+                                <td class="py-3 px-4 text-center whitespace-nowrap">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $top->status === 'lulus' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                                        {{ strtoupper(str_replace('_', ' ', $top->status ?? 'LULUS')) }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="py-8 text-center text-slate-400 text-xs">
+                                    Belum ada peserta yang menyelesaikan ujian.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- QUICK ACTION SHORTCUT CONTROL -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-sm font-bold text-slate-800">Shortcut Pintas</h3>
+            </div>
+
+            <div class="space-y-2.5">
+                <a href="{{ route('admin.soal.index') }}"
+                   class="w-full p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200/80 text-slate-700 text-xs font-semibold transition-all flex items-center justify-between group">
+                    <span class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                        Tambah Soal Ujian Baru
+                    </span>
+                    <span class="text-slate-400 group-hover:translate-x-1 transition-transform">→</span>
+                </a>
+
+                <a href="{{ route('admin.peserta.index') }}"
+                   class="w-full p-3 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200/80 text-slate-700 text-xs font-semibold transition-all flex items-center justify-between group">
+                    <span class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        Import Peserta via Excel
+                    </span>
+                    <span class="text-slate-400 group-hover:translate-x-1 transition-transform">→</span>
+                </a>
+
+                <a href="{{ route('admin.soal.index') }}"
+                   class="w-full p-3 rounded-xl bg-slate-50 hover:bg-purple-50 hover:text-purple-700 border border-slate-200/80 text-slate-700 text-xs font-semibold transition-all flex items-center justify-between group">
+                    <span class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        Generate Soal Otomatis (AI)
+                    </span>
+                    <span class="text-slate-400 group-hover:translate-x-1 transition-transform">→</span>
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+@endsection

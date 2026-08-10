@@ -9,16 +9,27 @@ class Peserta extends Authenticatable
 {
     use Notifiable;
 
-    // Tambahkan baris ini untuk menimpa penamaan otomatis Laravel
-    protected $table = 'peserta';
+    protected $table = 'pesertas'; // atau 'peserta' sesuai nama tabel Anda
 
     protected $fillable = [
-        'nomor_peserta',
         'nama_lengkap',
+        'nomor_peserta',
         'email',
         'password',
         'asal_instansi',
-        'must_change_password',
-        'nomor_telepon'
+        'is_active',
     ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+        ];
+    }
 }
