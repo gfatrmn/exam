@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Peserta;
 
 use App\Http\Controllers\Controller;
+use App\Models\HasilUjian;
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
 use App\Services\ExamService;
 use App\Services\ScoringService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ExamController extends Controller
@@ -23,19 +27,18 @@ class ExamController extends Controller
     }
 
     /**
-     * Halaman Petunjuk & Aturan Ujian (Welcome Screen)
+     * Halaman Welcome / Konfirmasi Sebelum Ujian
      */
-    public function welcome(Ujian $ujian): View
+    public function welcome(Ujian $ujian): View|RedirectResponse
     {
         /** @var \App\Models\Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
-        // 1. Otorisasi Keamanan: Cek apakah ujian dipublish & peserta di-assign
         if (!$ujian->is_published) {
             abort(403, 'Ujian ini belum diterbitkan oleh administrator.');
         }
 
-        // Cek atau buat record attempt default
+        // Cari atau buat record pendaftaran ujian
         $attempt = UjianPeserta::firstOrCreate(
             [
                 'ujian_id'   => $ujian->id,
@@ -46,12 +49,10 @@ class ExamController extends Controller
             ]
         );
 
-        // Jika peserta sudah pernah submit atau expired, langsung lempar ke halaman selesai
         if (in_array($attempt->status, ['submitted', 'expired'])) {
             return redirect()->route('peserta.ujian.selesai', $ujian->id);
         }
 
-        // Jika peserta sudah 'in_progress', langsung arahkan ke lembar pengerjaan
         if ($attempt->status === 'in_progress') {
             return redirect()->route('peserta.ujian.show', $ujian->id);
         }
@@ -60,27 +61,217 @@ class ExamController extends Controller
     }
 
     /**
-     * Eksekusi "Mulai Ujian" (Set Expired Time & Generate Soal Acak)
+     * Memulai Ujian (Set Waktu Mulai & Expired)
      */
-    public function start(Ujian $ujian, Request $request)
+    public function start(Ujian $ujian, Request $request): RedirectResponse
     {
         /** @var \App\Models\Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
-        // Validasi jadwal akses
         $now = now();
-        if ($now->lessThan($ujian->waktu_mulai) || $now->greaterThan($ujian->waktu_selesai)) {
-            return redirect()->back()->with('error', 'Waktu akses ujian telah habis atau belum dimulai.');
+        if ($ujian->waktu_mulai && $now->lessThan($ujian->waktu_mulai)) {
+            return redirect()->back()->with('error', 'Waktu pelaksanaan ujian belum dimulai.');
         }
 
-        // Jalankan service pengacak & pembuka timer server
-        $this->examService->startExam(
-            $peserta,
-            $ujian,
-            $request->ip(),
-            $request->userAgent()
-        );
+        if ($ujian->waktu_selesai && $now->greaterThan($ujian->waktu_selesai)) {
+            return redirect()->back()->with('error', 'Waktu akses ujian telah berakhir.');
+        }
+
+        // Gunakan Transaction untuk mencegah race-condition saat generate soal
+        DB::transaction(function () use ($peserta, $ujian, $request) {
+            $this->examService->startExam(
+                $peserta,
+                $ujian,
+                $request->ip(),
+                $request->userAgent()
+            );
+        });
 
         return redirect()->route('peserta.ujian.show', $ujian->id);
+    }
+
+    /**
+     * Lembar Pengerjaan Ujian (CAT Engine Interface)
+     */
+    public function show(Ujian $ujian): View|RedirectResponse
+    {
+        /** @var \App\Models\Peserta $peserta */
+        $peserta = Auth::guard('peserta')->user();
+
+        $attempt = UjianPeserta::where('ujian_id', $ujian->id)
+            ->where('peserta_id', $peserta->id)
+            ->firstOrFail();
+
+        if (in_array($attempt->status, ['submitted', 'expired'])) {
+            return redirect()->route('peserta.ujian.selesai', $ujian->id);
+        }
+
+        // Auto-Submit Jika Waktu Expired Telah Terlampaui
+        if ($attempt->expired_at && now()->greaterThanOrEqualTo($attempt->expired_at)) {
+            $this->scoringService->submitExam($attempt);
+            return redirect()->route('peserta.ujian.selesai', $ujian->id);
+        }
+
+        // Optimasi Eager Loading: Pilih Kolom yang Dibutuhkan Saja
+        $ujianSoals = $attempt->ujianSoals()
+            ->with([
+                'soal' => function ($q) {
+                    $q->select('id', 'pertanyaan', 'gambar');
+                },
+                'soal.pilihanJawabans' => function ($q) {
+                    $q->select('id', 'soal_id', 'teks_pilihan');
+                }
+            ])
+            ->orderBy('urutan_soal', 'asc')
+            ->get();
+
+        // Ambil data jawaban & bookmark dalam 1 Query Tunggal
+        $answersQuery = $attempt->jawabans()
+            ->select('soal_id', 'pilihan_jawaban_id', 'is_bookmarked')
+            ->get();
+
+        $jawabans = $answersQuery->whereNotNull('pilihan_jawaban_id')
+            ->pluck('pilihan_jawaban_id', 'soal_id')
+            ->toArray();
+
+        $bookmarks = $answersQuery->where('is_bookmarked', true)
+            ->pluck('is_bookmarked', 'soal_id')
+            ->toArray();
+
+        return view('peserta.ujian.show', compact('peserta', 'ujian', 'attempt', 'ujianSoals', 'jawabans', 'bookmarks'));
+    }
+
+    /**
+     * API: Menyimpan Jawaban Peserta (Autosave Via AJAX)
+     */
+    public function saveAnswer(Ujian $ujian, Request $request): JsonResponse
+    {
+        /** @var \App\Models\Peserta $peserta */
+        $peserta = Auth::guard('peserta')->user();
+
+        $attempt = UjianPeserta::where('ujian_id', $ujian->id)
+            ->where('peserta_id', $peserta->id)
+            ->where('status', 'in_progress')
+            ->first();
+
+        if (!$attempt) {
+            return response()->json(['success' => false, 'message' => 'Sesi ujian telah berakhir.'], 403);
+        }
+
+        // Cek Batas Waktu Eksplisit
+        if ($attempt->expired_at && now()->greaterThanOrEqualTo($attempt->expired_at)) {
+            $this->scoringService->submitExam($attempt);
+            return response()->json(['success' => false, 'message' => 'Waktu ujian telah habis.', 'expired' => true], 403);
+        }
+
+        // Validasi Input Lebih Ketat
+        $validated = $request->validate([
+            'soal_id'            => 'required|integer|exists:soal,id',
+            'pilihan_jawaban_id' => 'required|integer|exists:pilihan_jawaban,id',
+        ]);
+
+        $this->scoringService->saveAnswer($attempt, $validated['soal_id'], $validated['pilihan_jawaban_id']);
+
+        return response()->json([
+            'success'   => true,
+            'message'   => 'Jawaban tersimpan.',
+            'timestamp' => now()->format('H:i:s'),
+        ]);
+    }
+
+    /**
+     * API: Tandai Soal / Ragu-Ragu (Bookmark)
+     */
+    public function toggleBookmark(Ujian $ujian, Request $request): JsonResponse
+    {
+        /** @var \App\Models\Peserta $peserta */
+        $peserta = Auth::guard('peserta')->user();
+
+        $attempt = UjianPeserta::where('ujian_id', $ujian->id)
+            ->where('peserta_id', $peserta->id)
+            ->where('status', 'in_progress')
+            ->first();
+
+        if (!$attempt) {
+            return response()->json(['success' => false, 'message' => 'Sesi ujian tidak aktif.'], 403);
+        }
+
+        $validated = $request->validate([
+            'soal_id' => 'required|integer|exists:soal,id',
+        ]);
+
+        $isBookmarked = $this->scoringService->toggleBookmark($attempt, $validated['soal_id']);
+
+        return response()->json([
+            'success'       => true,
+            'is_bookmarked' => $isBookmarked,
+        ]);
+    }
+
+    /**
+     * API: Logging Event Kecurangan (Tab Switch, Fullscreen Exit, Window Blur)
+     */
+    public function logEvent(Ujian $ujian, Request $request): JsonResponse
+    {
+        /** @var \App\Models\Peserta $peserta */
+        $peserta = Auth::guard('peserta')->user();
+
+        $attempt = UjianPeserta::where('ujian_id', $ujian->id)
+            ->where('peserta_id', $peserta->id)
+            ->first();
+
+        if ($attempt && $attempt->status === 'in_progress') {
+            $eventType = $request->input('event_type', 'tab_switch');
+
+            match ($eventType) {
+                'fullscreen_exit' => $attempt->increment('fullscreen_exit_count'),
+                'window_blur'     => $attempt->increment('window_blur_count'),
+                default           => $attempt->increment('tab_switch_count'),
+            };
+
+            $attempt->update(['last_activity_at' => now()]);
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Submit Akhir Ujian (Kirim Seluruh Jawaban & Hitung Skor)
+     */
+    public function submit(Ujian $ujian): RedirectResponse
+    {
+        /** @var \App\Models\Peserta $peserta */
+        $peserta = Auth::guard('peserta')->user();
+
+        // Gunakan lockForUpdate untuk mencegah ganda submit secara bersamaan
+        DB::transaction(function () use ($ujian, $peserta) {
+            $attempt = UjianPeserta::where('ujian_id', $ujian->id)
+                ->where('peserta_id', $peserta->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($attempt->status !== 'submitted') {
+                $this->scoringService->submitExam($attempt);
+            }
+        });
+
+        return redirect()->route('peserta.ujian.selesai', $ujian->id);
+    }
+
+    /**
+     * Halaman Ringkasan Hasil / Selesai Ujian
+     */
+    public function selesai(Ujian $ujian): View
+    {
+        /** @var \App\Models\Peserta $peserta */
+        $peserta = Auth::guard('peserta')->user();
+
+        $attempt = UjianPeserta::where('ujian_id', $ujian->id)
+            ->where('peserta_id', $peserta->id)
+            ->firstOrFail();
+
+        $hasil = HasilUjian::where('ujian_peserta_id', $attempt->id)->first();
+
+        return view('peserta.ujian.selesai', compact('peserta', 'ujian', 'attempt', 'hasil'));
     }
 }

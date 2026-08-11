@@ -54,8 +54,9 @@ Route::prefix('peserta')->name('peserta.')->middleware(['auth:peserta'])->group(
         // Lembar Pengerjaan Soal
         Route::get('/{ujian}', [PesertaExamController::class, 'show'])->name('show');
 
-        // Engine Auto-Save Async & Anti-Curang Logger
+        // Engine Auto-Save Async, Tandai Ragu-Ragu, & Anti-Curang Logger
         Route::post('/{ujian}/save-answer', [PesertaExamController::class, 'saveAnswer'])->name('save-answer');
+        Route::post('/{ujian}/toggle-bookmark', [PesertaExamController::class, 'toggleBookmark'])->name('toggle-bookmark');
         Route::post('/{ujian}/log-event', [PesertaExamController::class, 'logEvent'])->name('log-event');
 
         // Submit & Halaman Selesai

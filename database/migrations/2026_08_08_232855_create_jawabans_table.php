@@ -18,7 +18,6 @@ return new class extends Migration {
             $table->timestamp('answered_at')->nullable();
             $table->timestamps();
 
-            // Mencegah duplicate answer untuk attempt yang sama
             $table->unique(['ujian_peserta_id', 'soal_id']);
         });
     }

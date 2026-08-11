@@ -4,6 +4,26 @@
 @section('header', 'Edit Soal Ujian')
 
 @section('content')
+    @php
+        // Ambil list pilihan dari relasi
+        $pilihanList = $soal->pilihanJawabans->values();
+
+        // Ambil index opsi yang bernilai benar (0 = A, 1 = B, dst)
+        $defaultKunciIndex = $pilihanList->search(function($item) {
+            return $item->is_jawaban_benar;
+        });
+
+        if ($defaultKunciIndex === false) {
+            $defaultKunciIndex = 0;
+        }
+
+        $pilihanA = $pilihanList->get(0)->teks_pilihan ?? '';
+        $pilihanB = $pilihanList->get(1)->teks_pilihan ?? '';
+        $pilihanC = $pilihanList->get(2)->teks_pilihan ?? '';
+        $pilihanD = $pilihanList->get(3)->teks_pilihan ?? '';
+        $pilihanE = $pilihanList->get(4)->teks_pilihan ?? '';
+    @endphp
+
     <div x-data="{ isSubmitting: false }" class="max-w-4xl mx-auto space-y-6">
 
         <!-- NAVIGATION HEADER -->
@@ -29,7 +49,7 @@
                     Edit Data Soal
                 </h2>
                 <p class="text-xs text-slate-500 leading-normal">
-                    Perbarui pertanyaan, gambar pendukung, atau opsi jawaban di bawah ini.
+                    Perbarui pertanyaan, gambar pendukung, atau opsi pilihan jawaban di bawah ini.
                 </p>
             </div>
         </div>
@@ -46,7 +66,7 @@
             </div>
         @endif
 
-        <!-- FORM EDIT SOAL (CARD BODY) -->
+        <!-- FORM EDIT SOAL -->
         <form method="POST" action="{{ route('admin.soal.update', $soal->id) }}" enctype="multipart/form-data"
             @submit="isSubmitting = true"
             class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-5">
@@ -55,13 +75,12 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                    <label class="font-bold text-slate-700 block mb-1 text-xs">Kategori Soal <span
-                            class="text-rose-500">*</span></label>
+                    <label class="font-bold text-slate-700 block mb-1 text-xs">Kategori Soal <span class="text-rose-500">*</span></label>
                     <select name="kategori_soal_id" required
                         class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                         @foreach ($kategoris as $kat)
                             <option value="{{ $kat->id }}"
-                                {{ old('kategori_soal_id', $soal->kategori_soal_id) == $kat->id ? 'selected' : '' }}>
+                                {{ old('kategori_soal_id', $soal->kategori_soal_id ?? $soal->kategori_id) == $kat->id ? 'selected' : '' }}>
                                 {{ $kat->nama_kategori }} ({{ $kat->target_peserta }})
                             </option>
                         @endforeach
@@ -69,8 +88,7 @@
                 </div>
 
                 <div>
-                    <label class="font-bold text-slate-700 block mb-1 text-xs">Bobot Nilai Soal <span
-                            class="text-rose-500">*</span></label>
+                    <label class="font-bold text-slate-700 block mb-1 text-xs">Bobot Nilai Soal <span class="text-rose-500">*</span></label>
                     <input type="number" min="1" name="bobot_nilai"
                         value="{{ old('bobot_nilai', $soal->bobot_nilai) }}" required
                         class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
@@ -78,8 +96,7 @@
             </div>
 
             <div>
-                <label class="font-bold text-slate-700 block mb-1 text-xs">Teks Pertanyaan <span
-                        class="text-rose-500">*</span></label>
+                <label class="font-bold text-slate-700 block mb-1 text-xs">Teks Pertanyaan <span class="text-rose-500">*</span></label>
                 <textarea name="pertanyaan" rows="3" required
                     class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">{{ old('pertanyaan', $soal->pertanyaan) }}</textarea>
             </div>
@@ -102,56 +119,46 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                        <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi A <span
-                                class="text-rose-500">*</span></label>
-                        <input type="text" name="opsi_a" value="{{ old('opsi_a', $soal->opsi_a) }}" required
-                            class="w-full rounded-xl border-slate-200 text-xs">
+                        <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi A <span class="text-rose-500">*</span></label>
+                        <input type="text" name="pilihan[0]" value="{{ old('pilihan.0', $pilihanA) }}" required
+                            class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                     </div>
 
                     <div>
-                        <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi B <span
-                                class="text-rose-500">*</span></label>
-                        <input type="text" name="opsi_b" value="{{ old('opsi_b', $soal->opsi_b) }}" required
-                            class="w-full rounded-xl border-slate-200 text-xs">
+                        <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi B <span class="text-rose-500">*</span></label>
+                        <input type="text" name="pilihan[1]" value="{{ old('pilihan.1', $pilihanB) }}" required
+                            class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                     </div>
 
                     <div>
-                        <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi C <span
-                                class="text-rose-500">*</span></label>
-                        <input type="text" name="opsi_c" value="{{ old('opsi_c', $soal->opsi_c) }}" required
-                            class="w-full rounded-xl border-slate-200 text-xs">
+                        <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi C <span class="text-rose-500">*</span></label>
+                        <input type="text" name="pilihan[2]" value="{{ old('pilihan.2', $pilihanC) }}" required
+                            class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                     </div>
 
                     <div>
-                        <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi D <span
-                                class="text-rose-500">*</span></label>
-                        <input type="text" name="opsi_d" value="{{ old('opsi_d', $soal->opsi_d) }}" required
-                            class="w-full rounded-xl border-slate-200 text-xs">
+                        <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi D <span class="text-rose-500">*</span></label>
+                        <input type="text" name="pilihan[3]" value="{{ old('pilihan.3', $pilihanD) }}" required
+                            class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                         <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi E (Opsional)</label>
-                        <input type="text" name="opsi_e" value="{{ old('opsi_e', $soal->opsi_e) }}"
-                            class="w-full rounded-xl border-slate-200 text-xs">
+                        <input type="text" name="pilihan[4]" value="{{ old('pilihan.4', $pilihanE) }}"
+                            class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                     </div>
 
                     <div>
-                        <label class="font-bold text-slate-700 block mb-1 text-xs">Kunci Jawaban Benar <span
-                                class="text-rose-500">*</span></label>
+                        <label class="font-bold text-slate-700 block mb-1 text-xs">Kunci Jawaban Benar <span class="text-rose-500">*</span></label>
                         <select name="kunci_jawaban" required
-                            class="w-full rounded-xl border-slate-200 text-xs font-bold text-emerald-700 uppercase">
-                            <option value="a"
-                                {{ old('kunci_jawaban', $soal->kunci_jawaban) == 'a' ? 'selected' : '' }}>Opsi A</option>
-                            <option value="b"
-                                {{ old('kunci_jawaban', $soal->kunci_jawaban) == 'b' ? 'selected' : '' }}>Opsi B</option>
-                            <option value="c"
-                                {{ old('kunci_jawaban', $soal->kunci_jawaban) == 'c' ? 'selected' : '' }}>Opsi C</option>
-                            <option value="d"
-                                {{ old('kunci_jawaban', $soal->kunci_jawaban) == 'd' ? 'selected' : '' }}>Opsi D</option>
-                            <option value="e"
-                                {{ old('kunci_jawaban', $soal->kunci_jawaban) == 'e' ? 'selected' : '' }}>Opsi E</option>
+                            class="w-full rounded-xl border-slate-200 text-xs font-bold text-emerald-700 uppercase focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                            <option value="0" {{ old('kunci_jawaban', $defaultKunciIndex) == 0 ? 'selected' : '' }}>Opsi A</option>
+                            <option value="1" {{ old('kunci_jawaban', $defaultKunciIndex) == 1 ? 'selected' : '' }}>Opsi B</option>
+                            <option value="2" {{ old('kunci_jawaban', $defaultKunciIndex) == 2 ? 'selected' : '' }}>Opsi C</option>
+                            <option value="3" {{ old('kunci_jawaban', $defaultKunciIndex) == 3 ? 'selected' : '' }}>Opsi D</option>
+                            <option value="4" {{ old('kunci_jawaban', $defaultKunciIndex) == 4 ? 'selected' : '' }}>Opsi E</option>
                         </select>
                     </div>
                 </div>
@@ -159,7 +166,7 @@
 
             <div>
                 <label class="font-bold text-slate-700 block mb-1 text-xs">Pembahasan Soal (Opsional)</label>
-                <textarea name="pembahasan" rows="2.5" class="w-full rounded-xl border-slate-200 text-xs">{{ old('pembahasan', $soal->pembahasan) }}</textarea>
+                <textarea name="pembahasan" rows="2.5" class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">{{ old('pembahasan', $soal->pembahasan) }}</textarea>
             </div>
 
             <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
@@ -168,15 +175,12 @@
                     Batal
                 </a>
                 <button type="submit" :disabled="isSubmitting"
-                    class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                    class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2 cursor-pointer">
                     <span x-show="!isSubmitting">Perbarui Soal</span>
                     <span x-show="isSubmitting" x-cloak class="flex items-center gap-2">
                         <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor"
-                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                            </path>
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
                         Memperbarui...
                     </span>

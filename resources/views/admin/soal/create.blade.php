@@ -26,7 +26,7 @@
                 Formulir Butir Soal Ujian
             </h2>
             <p class="text-xs text-slate-500 leading-normal">
-                Lengkapi kategori, pertanyaan, pilihan jawaban, dan kunci jawaban di bawah ini.
+                Lengkapi kategori, pertanyaan, pilihan jawaban (A-E), dan kunci jawaban di bawah ini.
             </p>
         </div>
     </div>
@@ -43,7 +43,7 @@
         </div>
     @endif
 
-    <!-- FORM TAMBAH SOAL (CARD BODY) -->
+    <!-- FORM TAMBAH SOAL -->
     <form method="POST" action="{{ route('admin.soal.store') }}" enctype="multipart/form-data" @submit="isSubmitting = true" class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
         @csrf
 
@@ -76,46 +76,46 @@
             <input type="file" name="gambar" accept="image/*" class="w-full text-slate-500 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 border border-slate-200 rounded-xl">
         </div>
 
-        <!-- PILIHAN JAWABAN -->
+        <!-- PILIHAN JAWABAN (OPSI A-E) -->
         <div class="space-y-4 pt-2">
-            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider text-indigo-600">Pilihan Jawaban (Opsi)</h4>
+            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider text-indigo-600">Pilihan Jawaban (Opsi A - E)</h4>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi A <span class="text-rose-500">*</span></label>
-                    <input type="text" name="opsi_a" value="{{ old('opsi_a') }}" required class="w-full rounded-xl border-slate-200 text-xs">
+                    <input type="text" name="pilihan[0]" value="{{ old('pilihan.0', old('opsi_a')) }}" required class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" placeholder="Teks pilihan A">
                 </div>
 
                 <div>
                     <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi B <span class="text-rose-500">*</span></label>
-                    <input type="text" name="opsi_b" value="{{ old('opsi_b') }}" required class="w-full rounded-xl border-slate-200 text-xs">
+                    <input type="text" name="pilihan[1]" value="{{ old('pilihan.1', old('opsi_b')) }}" required class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" placeholder="Teks pilihan B">
                 </div>
 
                 <div>
                     <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi C <span class="text-rose-500">*</span></label>
-                    <input type="text" name="opsi_c" value="{{ old('opsi_c') }}" required class="w-full rounded-xl border-slate-200 text-xs">
+                    <input type="text" name="pilihan[2]" value="{{ old('pilihan.2', old('opsi_c')) }}" required class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" placeholder="Teks pilihan C">
                 </div>
 
                 <div>
                     <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi D <span class="text-rose-500">*</span></label>
-                    <input type="text" name="opsi_d" value="{{ old('opsi_d') }}" required class="w-full rounded-xl border-slate-200 text-xs">
+                    <input type="text" name="pilihan[3]" value="{{ old('pilihan.3', old('opsi_d')) }}" required class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" placeholder="Teks pilihan D">
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="font-bold text-slate-700 block mb-1 text-xs">Opsi E (Opsional)</label>
-                    <input type="text" name="opsi_e" value="{{ old('opsi_e') }}" class="w-full rounded-xl border-slate-200 text-xs">
+                    <input type="text" name="pilihan[4]" value="{{ old('pilihan.4', old('opsi_e')) }}" class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" placeholder="Teks pilihan E (Kosongkan jika hanya A-D)">
                 </div>
 
                 <div>
                     <label class="font-bold text-slate-700 block mb-1 text-xs">Kunci Jawaban Benar <span class="text-rose-500">*</span></label>
-                    <select name="kunci_jawaban" required class="w-full rounded-xl border-slate-200 text-xs font-bold text-emerald-700 uppercase">
-                        <option value="a" {{ old('kunci_jawaban') == 'a' ? 'selected' : '' }}>Opsi A</option>
-                        <option value="b" {{ old('kunci_jawaban') == 'b' ? 'selected' : '' }}>Opsi B</option>
-                        <option value="c" {{ old('kunci_jawaban') == 'c' ? 'selected' : '' }}>Opsi C</option>
-                        <option value="d" {{ old('kunci_jawaban') == 'd' ? 'selected' : '' }}>Opsi D</option>
-                        <option value="e" {{ old('kunci_jawaban') == 'e' ? 'selected' : '' }}>Opsi E</option>
+                    <select name="kunci_jawaban" required class="w-full rounded-xl border-slate-200 text-xs font-bold text-emerald-700 uppercase focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                        <option value="0" {{ old('kunci_jawaban') === '0' || old('kunci_jawaban') === 'a' ? 'selected' : '' }}>Opsi A</option>
+                        <option value="1" {{ old('kunci_jawaban') === '1' || old('kunci_jawaban') === 'b' ? 'selected' : '' }}>Opsi B</option>
+                        <option value="2" {{ old('kunci_jawaban') === '2' || old('kunci_jawaban') === 'c' ? 'selected' : '' }}>Opsi C</option>
+                        <option value="3" {{ old('kunci_jawaban') === '3' || old('kunci_jawaban') === 'd' ? 'selected' : '' }}>Opsi D</option>
+                        <option value="4" {{ old('kunci_jawaban') === '4' || old('kunci_jawaban') === 'e' ? 'selected' : '' }}>Opsi E</option>
                     </select>
                 </div>
             </div>
@@ -123,14 +123,14 @@
 
         <div>
             <label class="font-bold text-slate-700 block mb-1 text-xs">Pembahasan Soal (Opsional)</label>
-            <textarea name="pembahasan" rows="3" class="w-full rounded-xl border-slate-200 text-xs" placeholder="Penjelasan analisis jawaban benar...">{{ old('pembahasan') }}</textarea>
+            <textarea name="pembahasan" rows="3" class="w-full rounded-xl border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" placeholder="Penjelasan analisis jawaban benar...">{{ old('pembahasan') }}</textarea>
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
             <a href="{{ route('admin.soal.index') }}" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200 transition-colors">
                 Batal
             </a>
-            <button type="submit" :disabled="isSubmitting" class="px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+            <button type="submit" :disabled="isSubmitting" class="px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2 cursor-pointer">
                 <span x-show="!isSubmitting">Simpan Soal</span>
                 <span x-show="isSubmitting" x-cloak class="flex items-center gap-2">
                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>

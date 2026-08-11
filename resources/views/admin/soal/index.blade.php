@@ -20,7 +20,7 @@
 
             deleteTarget: { id: '', pertanyaan: '' },
 
-            // Real-time Fetch Data / Search / Filter Kategori / Paginasi
+            // Real-time Fetch Data / Search / Filter Kategori / Paginasi VIA AJAX
             async fetchData(url = null) {
                 this.isLoading = true;
                 const query = this.searchQuery.trim();
@@ -40,7 +40,7 @@
 
                     targetUrl = parsedUrl.toString();
                 } else {
-                    // Dipanggil dari filter dropdown Kategori atau input Search (Otomatis Reset ke Halaman 1)
+                    // Dipanggil dari filter dropdown Kategori atau input Search
                     let baseUrl = '{{ route("admin.soal.index") }}';
                     let params = new URLSearchParams();
 
@@ -142,14 +142,14 @@
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                 <button @click="aiModal = true"
                         type="button"
-                        class="px-4 py-2.5 rounded-full bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2">
+                        class="px-4 py-2.5 rounded-full bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     Generate AI
                 </button>
 
                 <button @click="importModal = true"
                         type="button"
-                        class="px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2">
+                        class="px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                     Import Excel
                 </button>
@@ -164,12 +164,22 @@
 
         <!-- NOTIFIKASI SYSTEM -->
         @if (session('success'))
-            <div class="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between shadow-sm animate-fade-in">
+            <div class="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between shadow-sm">
                 <div class="flex items-center gap-2.5">
                     <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span>{{ session('success') }}</span>
                 </div>
                 <button onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-800 font-bold p-1">&times;</button>
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="p-4 rounded-2xl bg-rose-50/90 border border-rose-200 text-rose-800 text-xs font-medium flex items-center justify-between shadow-sm">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>{{ session('error') }}</span>
+                </div>
+                <button onclick="this.parentElement.remove()" class="text-rose-600 hover:text-rose-800 font-bold p-1">&times;</button>
             </div>
         @endif
 
@@ -217,41 +227,62 @@
                         <thead>
                             <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                                 <th class="py-3.5 px-4 w-12 text-center">No</th>
-                                <th class="py-3.5 px-4">Kategori</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">Kategori</th>
                                 <th class="py-3.5 px-4">Pertanyaan</th>
-                                <th class="py-3.5 px-4 text-center">Kunci</th>
-                                <th class="py-3.5 px-4 text-center">Bobot</th>
-                                <th class="py-3.5 px-4 text-center">Aksi</th>
+                                <th class="py-3.5 px-4 text-center whitespace-nowrap">Kunci</th>
+                                <th class="py-3.5 px-4 text-center whitespace-nowrap">Bobot</th>
+                                <th class="py-3.5 px-4 text-center whitespace-nowrap">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-xs">
                             @forelse ($soals as $index => $soal)
+                                @php
+                                    // Menghitung huruf kunci dari relasi pilihanJawabans (0 = A, 1 = B, dst)
+                                    $kunciIndex = $soal->pilihanJawabans->search(function($item) {
+                                        return $item->is_jawaban_benar;
+                                    });
+                                    $kunciHuruf = ($kunciIndex !== false) ? chr(65 + $kunciIndex) : '-';
+                                @endphp
+
                                 <tr class="hover:bg-slate-50/80 transition-colors">
                                     <td class="py-3.5 px-4 text-center font-bold text-slate-500">
                                         {{ $soals->firstItem() + $index }}
                                     </td>
+
                                     <td class="py-3.5 px-4 whitespace-nowrap">
                                         <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                            {{ $soal->kategori->nama_kategori ?? 'Umum' }}
+                                            {{ $soal->kategoriSoal->nama_kategori ?? ($soal->kategori->nama_kategori ?? 'Umum') }}
                                         </span>
                                     </td>
-                                    <td class="py-3.5 px-4 text-slate-800 font-medium max-w-md truncate">
-                                        {{ $soal->pertanyaan }}
+
+                                    <td class="py-3.5 px-4 text-slate-800 max-w-lg">
+                                        @if($soal->gambar)
+                                            <div class="max-w-xs rounded-xl overflow-hidden border border-slate-200 mb-2">
+                                                <img src="{{ asset('storage/' . $soal->gambar) }}" alt="Gambar Soal" class="w-full h-auto object-cover">
+                                            </div>
+                                        @endif
+
+                                        <div class="font-semibold leading-relaxed text-slate-900">
+                                            {!! nl2br(e($soal->pertanyaan)) !!}
+                                        </div>
                                     </td>
+
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full font-bold font-mono text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 uppercase">
-                                            {{ $soal->kunci_jawaban }}
+                                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full font-bold font-mono text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 uppercase" title="Opsi Benar">
+                                            {{ $kunciHuruf }}
                                         </span>
                                     </td>
-                                    <td class="py-3.5 px-4 text-center font-bold text-slate-700">
+
+                                    <td class="py-3.5 px-4 text-center font-bold text-slate-700 whitespace-nowrap">
                                         {{ $soal->bobot_nilai }}
                                     </td>
+
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                         <div class="flex items-center justify-center gap-2">
                                             <a href="{{ route('admin.soal.edit', $soal->id) }}" class="p-2 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors" title="Edit Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                             </a>
-                                            <button @click="openDeleteModal('{{ $soal->id }}', '{{ addslashes($soal->pertanyaan) }}')" type="button" class="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors" title="Hapus Soal">
+                                            <button @click="openDeleteModal('{{ $soal->id }}', '{{ addslashes($soal->pertanyaan) }}')" type="button" class="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer" title="Hapus Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                             </button>
                                         </div>
@@ -292,7 +323,7 @@
                             </div>
                             <h3 class="text-base font-bold text-slate-800">Generate Soal via AI</h3>
                         </div>
-                        <button type="button" @click="aiModal = false" :disabled="isGeneratingAi" class="text-slate-400 hover:text-slate-600 text-lg font-bold leading-none">&times;</button>
+                        <button type="button" @click="aiModal = false" :disabled="isGeneratingAi" class="text-slate-400 hover:text-slate-600 text-lg font-bold leading-none cursor-pointer">&times;</button>
                     </div>
 
                     <form method="POST" action="{{ route('admin.soal.generate-ai') }}" @submit="isGeneratingAi = true" class="space-y-4 text-xs">
@@ -318,12 +349,12 @@
                         </div>
 
                         <div class="p-3 bg-purple-50/70 rounded-2xl text-purple-900 text-[11px] leading-relaxed border border-purple-100">
-                            💡 **AI akan merancang:** Pertanyaan, 5 pilihan jawaban (A-E), kunci jawaban, dan pembahasan secara lengkap dalam satu kali klik.
+                            💡 <strong>AI akan merancang:</strong> Pertanyaan, 5 pilihan jawaban (A-E), kunci jawaban, dan pembahasan secara lengkap dalam satu kali klik.
                         </div>
 
                         <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
-                            <button type="button" @click="aiModal = false" :disabled="isGeneratingAi" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
-                            <button type="submit" :disabled="isGeneratingAi" class="px-5 py-2.5 rounded-full bg-purple-600 text-white font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2">
+                            <button type="button" @click="aiModal = false" :disabled="isGeneratingAi" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors cursor-pointer">Batal</button>
+                            <button type="submit" :disabled="isGeneratingAi" class="px-5 py-2.5 rounded-full bg-purple-600 text-white font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2 cursor-pointer">
                                 <span x-show="!isGeneratingAi">Mulai Generate</span>
                                 <span x-show="isGeneratingAi" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -342,7 +373,7 @@
                 <div @click.outside="importModal = false" class="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-slate-100 my-auto">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <h3 class="text-base font-bold text-slate-800">Import Soal dari Excel</h3>
-                        <button type="button" @click="importModal = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold leading-none">&times;</button>
+                        <button type="button" @click="importModal = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold leading-none cursor-pointer">&times;</button>
                     </div>
 
                     <form method="POST" action="{{ route('admin.soal.import') }}" enctype="multipart/form-data" @submit="isImporting = true" class="space-y-4 text-xs">
@@ -360,8 +391,8 @@
                         </div>
 
                         <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
-                            <button type="button" @click="importModal = false" :disabled="isImporting" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
-                            <button type="submit" :disabled="isImporting" class="px-5 py-2.5 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2">
+                            <button type="button" @click="importModal = false" :disabled="isImporting" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors cursor-pointer">Batal</button>
+                            <button type="submit" :disabled="isImporting" class="px-5 py-2.5 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2 cursor-pointer">
                                 <span x-show="!isImporting">Mulai Import</span>
                                 <span x-show="isImporting" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -390,11 +421,11 @@
                     </div>
 
                     <div class="flex justify-center gap-2.5 pt-2">
-                        <button type="button" @click="deleteModal = false" :disabled="isDeleting" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors text-xs">
+                        <button type="button" @click="deleteModal = false" :disabled="isDeleting" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors text-xs cursor-pointer">
                             Batal
                         </button>
 
-                        <button type="button" @click="submitDelete()" :disabled="isDeleting" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-500/20 transition-all text-xs flex items-center gap-2">
+                        <button type="button" @click="submitDelete()" :disabled="isDeleting" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-500/20 transition-all text-xs flex items-center gap-2 cursor-pointer">
                             <span x-show="!isDeleting">Ya, Hapus Soal</span>
                             <span x-show="isDeleting" x-cloak class="flex items-center gap-2">
                                 <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>

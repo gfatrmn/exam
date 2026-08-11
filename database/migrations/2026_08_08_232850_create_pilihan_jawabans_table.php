@@ -13,6 +13,9 @@ return new class extends Migration {
             $table->text('teks_pilihan');
             $table->boolean('is_jawaban_benar')->default(false);
             $table->timestamps();
+
+            // Index untuk mempercepat eager loading per soal
+            $table->index('soal_id');
         });
     }
 

@@ -3,37 +3,61 @@
 namespace App\Imports;
 
 use App\Models\Soal;
+use App\Models\PilihanJawaban;
 use App\Models\KategoriSoal;
-use Maatwebsite\Excel\Concerns\ToModel;
+use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
+use Maatwebsite\Excel\Row;
 
-class SoalImport implements ToModel, WithHeadingRow, WithValidation
+class SoalImport implements OnEachRow, WithHeadingRow, WithValidation
 {
     /**
-     * Mengonversi baris Excel menjadi Record Model Soal
+     * Memproses setiap baris file Excel dan menyimpan Soal beserta PilihanJawabannya
      */
-    public function model(array $row)
+    public function onRow(Row $row)
     {
+        $data = $row->toArray();
+
         // Cari ID kategori berdasarkan kode kategori (misal: KTG-NOC)
-        $kategori = KategoriSoal::where('kode_kategori', trim($row['kode_kategori']))->first();
+        $kategori = KategoriSoal::where('kode_kategori', trim($data['kode_kategori']))->first();
 
         if (!$kategori) {
-            return null; // Lewati jika kode kategori tidak ditemukan
+            return; // Lewati jika kode kategori tidak ditemukan
         }
 
-        return new Soal([
+        // 1. Simpan Data Utama Soal
+        $soal = Soal::create([
             'kategori_soal_id' => $kategori->id,
-            'pertanyaan'       => trim($row['pertanyaan']),
-            'opsi_a'           => trim($row['opsi_a']),
-            'opsi_b'           => trim($row['opsi_b']),
-            'opsi_c'           => trim($row['opsi_c']),
-            'opsi_d'           => trim($row['opsi_d']),
-            'opsi_e'           => !empty($row['opsi_e']) ? trim($row['opsi_e']) : null,
-            'kunci_jawaban'    => strtolower(trim($row['kunci_jawaban'])),
-            'pembahasan'       => !empty($row['pembahasan']) ? trim($row['pembahasan']) : null,
-            'bobot_nilai'      => !empty($row['bobot_nilai']) ? (int) $row['bobot_nilai'] : 1,
+            'pertanyaan'       => trim($data['pertanyaan']),
+            'pembahasan'       => !empty($data['pembahasan']) ? trim($data['pembahasan']) : null,
+            'bobot_nilai'      => !empty($data['bobot_nilai']) ? (int) $data['bobot_nilai'] : 1,
         ]);
+
+        // 2. Kumpulkan Opsi Jawaban (opsi_a s/d opsi_e)
+        $opsiKeys = ['opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e'];
+        $kunciInput = strtolower(trim($data['kunci_jawaban'])); // misal: 'a', 'b', 'c', dst.
+
+        // Peta konversi huruf kunci ke indeks angka
+        $hurufKeIndex = [
+            'a' => 0,
+            'b' => 1,
+            'c' => 2,
+            'd' => 3,
+            'e' => 4,
+        ];
+
+        $kunciIndex = $hurufKeIndex[$kunciInput] ?? 0;
+
+        foreach ($opsiKeys as $index => $key) {
+            if (!empty($data[$key])) {
+                PilihanJawaban::create([
+                    'soal_id'          => $soal->id,
+                    'teks_pilihan'     => trim($data[$key]),
+                    'is_jawaban_benar' => ($index === $kunciIndex),
+                ]);
+            }
+        }
     }
 
     /**
