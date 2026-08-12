@@ -19,15 +19,14 @@
      @keydown.window="handleKeyboard($event)"
      @offline.window="isOnline = false"
      @online.window="isOnline = true"
-     class="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans select-none pb-12 relative">
+     class="h-screen w-screen overflow-hidden bg-[#F8FAFC] text-slate-800 font-sans select-none flex flex-col relative">
 
     <!-- ========================================================================= -->
     <!-- 1. BANNER STATUS KONEKSI INTERNET (OFFLINE & ONLINE RECOVERY) -->
     <!-- ========================================================================= -->
-    <div class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-xl px-4 transition-all duration-300">
-        <!-- Banner Offline / Terputus -->
+    <div class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-xl px-4 transition-all duration-300 pointer-events-none">
         <div x-show="!isOnline" x-transition
-             class="bg-amber-50/90 backdrop-blur-md border border-amber-200 rounded-xl p-3.5 flex items-center gap-3 shadow-lg text-amber-900">
+             class="bg-amber-50/95 backdrop-blur-md border border-amber-200 rounded-xl p-3 flex items-center gap-3 shadow-lg text-amber-900 pointer-events-auto">
             <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
             <div class="text-xs">
                 <p class="font-bold text-amber-950">⚠️ Koneksi internet terputus</p>
@@ -35,9 +34,8 @@
             </div>
         </div>
 
-        <!-- Banner Online / Kembali Terhubung -->
         <div x-show="isOnline && showOnlineNotice" x-transition
-             class="bg-emerald-50/90 backdrop-blur-md border border-emerald-200 rounded-xl p-3.5 flex items-center gap-3 shadow-lg text-emerald-900">
+             class="bg-emerald-50/95 backdrop-blur-md border border-emerald-200 rounded-xl p-3 flex items-center gap-3 shadow-lg text-emerald-900 pointer-events-auto">
             <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
             <div class="text-xs">
                 <p class="font-bold text-emerald-950">✓ Koneksi kembali</p>
@@ -46,13 +44,13 @@
         </div>
     </div>
 
-    <!-- NAVBAR UJIAN STICKY -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 px-4 sm:px-8 py-3 flex items-center justify-between shadow-xs mb-8">
+    <!-- NAVBAR UJIAN COMPACT (FIXED HEADER) -->
+    <header class="bg-white border-b border-slate-200 shrink-0 px-4 sm:px-8 py-2.5 flex items-center justify-between shadow-xs z-30">
         <div class="flex items-center gap-3">
-            <h1 class="text-base sm:text-lg font-bold text-blue-700 tracking-tight truncate max-w-xs sm:max-w-md">
+            <h1 class="text-base font-extrabold text-blue-700 tracking-tight truncate max-w-xs sm:max-w-md">
                 {{ $ujian->judul }}
             </h1>
-            <div class="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-slate-100 rounded-full text-slate-500 text-xs font-semibold">
+            <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-0.5 bg-slate-100 rounded-full text-slate-500 text-[11px] font-semibold">
                 <span class="w-2 h-2 rounded-full" :class="isSaving ? 'bg-amber-500 animate-ping' : 'bg-emerald-500'"></span>
                 <span x-text="isSaving ? 'Menyimpan...' : 'Jawaban tersimpan'">Jawaban tersimpan</span>
             </div>
@@ -60,7 +58,7 @@
 
         <div class="flex items-center gap-3">
             <!-- TIMER COUNTDOWN -->
-            <div class="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg flex items-center gap-2 font-mono text-sm font-bold transition-colors"
+            <div class="px-3 py-1.5 rounded-lg flex items-center gap-2 font-mono text-xs sm:text-sm font-bold transition-colors"
                  :class="remainingSeconds < 300 ? 'bg-rose-50 text-rose-600 animate-pulse' : 'bg-blue-50 text-blue-600'">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <span x-text="formatTime(remainingSeconds)">00:00</span>
@@ -69,99 +67,101 @@
             <!-- BUTTON SELESAI UJIAN -->
             <button @click="showConfirmModal = true"
                     :disabled="isSubmitting"
-                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg shadow-xs transition cursor-pointer disabled:opacity-50">
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-lg shadow-xs transition cursor-pointer disabled:opacity-50">
                 Selesai Ujian
             </button>
         </div>
     </header>
 
-    <!-- MAIN CONTENT AREA -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <!-- MAIN CONTENT AREA (FLEX-1 FIT SCREEN) -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-0 overflow-hidden">
 
-        <!-- KIRI: AREA SOAL (COL SPAN 8) -->
-        <div class="lg:col-span-8 space-y-6">
+        <!-- KIRI: AREA SOAL (COL SPAN 9 - EKSTRA LUAS) -->
+        <div class="lg:col-span-9 flex flex-col min-h-0 h-full">
 
             <!-- HEADER NOMOR SOAL & PROGRESS BAR -->
-            <div class="space-y-2">
+            <div class="space-y-1.5 shrink-0 mb-3">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-xl font-bold text-slate-900 tracking-tight">
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                         Soal <span x-text="currentStep">1</span> dari {{ $totalSoalCount }}
                     </h2>
                     <span class="text-xs font-semibold text-slate-500" x-text="progressPercentage + '% Selesai'">0% Selesai</span>
                 </div>
-                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                     <div class="h-full bg-blue-600 transition-all duration-300 rounded-full" :style="'width: ' + progressPercentage + '%'"></div>
                 </div>
             </div>
 
-            <!-- CONTAINER CARD SOAL & OPSI JAWABAN -->
-            @foreach ($ujianSoals as $index => $item)
-                @php
-                    $soal = $item->soal;
-                    $urutanPilihanIds = is_array($item->urutan_pilihan_ids)
-                        ? $item->urutan_pilihan_ids
-                        : (json_decode($item->urutan_pilihan_ids, true) ?? $soal->pilihanJawabans->pluck('id')->toArray());
-                    $pilihans = $soal->pilihanJawabans->keyBy('id');
-                @endphp
+            <!-- CONTAINER CARD SOAL & OPSI JAWABAN (INTERNAL SCROLL IF OVERFLOW) -->
+            <div class="flex-1 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-7 min-h-0 overflow-y-auto custom-scrollbar relative">
+                @foreach ($ujianSoals as $index => $item)
+                    @php
+                        $soal = $item->soal;
+                        $urutanPilihanIds = is_array($item->urutan_pilihan_ids)
+                            ? $item->urutan_pilihan_ids
+                            : (json_decode($item->urutan_pilihan_ids, true) ?? $soal->pilihanJawabans->pluck('id')->toArray());
+                        $pilihans = $soal->pilihanJawabans->keyBy('id');
+                    @endphp
 
-                <div x-show="currentStep === {{ $index + 1 }}"
-                     x-transition.opacity
-                     class="bg-white rounded-xl border border-slate-200/90 shadow-xs p-6 sm:p-8 space-y-6">
+                    <div x-show="currentStep === {{ $index + 1 }}"
+                         x-transition.opacity
+                         class="space-y-6">
 
-                    <!-- PERTANYAAN SOAL -->
-                    <div class="space-y-4">
-                        @if(!empty($soal->gambar))
-                            <div class="max-w-md rounded-lg overflow-hidden border border-slate-200">
-                                <img src="{{ asset('storage/' . $soal->gambar) }}" alt="Gambar Soal" class="w-full h-auto object-cover" loading="lazy">
+                        <!-- PERTANYAAN SOAL -->
+                        <div class="space-y-3">
+                            @if(!empty($soal->gambar))
+                                <div class="max-w-xs rounded-lg overflow-hidden border border-slate-200">
+                                    <img src="{{ asset('storage/' . $soal->gambar) }}" alt="Gambar Soal" class="w-full h-auto object-cover" loading="lazy">
+                                </div>
+                            @endif
+
+                            <div class="text-slate-900 font-semibold text-sm sm:text-base leading-relaxed">
+                                {!! $soal->pertanyaan !!}
                             </div>
-                        @endif
-
-                        <div class="text-slate-900 font-semibold text-sm sm:text-base leading-relaxed">
-                            {!! $soal->pertanyaan !!}
                         </div>
+
+                        <!-- PILIHAN JAWABAN -->
+                        <div class="space-y-2.5 pt-3 border-t border-slate-100">
+                            @foreach ($urutanPilihanIds as $pilihanIndex => $pilihanId)
+                                @php
+                                    $pilihan = $pilihans->get($pilihanId);
+                                    if (!$pilihan) continue;
+                                    $labelOption = chr(65 + $pilihanIndex);
+                                @endphp
+
+                                <button @click="selectAnswer({{ $soal->id }}, {{ $pilihan->id }})"
+                                        :class="answers[{{ $soal->id }}] == {{ $pilihan->id }} ? 'border-blue-600 bg-blue-50/60 ring-2 ring-blue-500/20' : 'border-slate-200/90 hover:bg-slate-50'"
+                                        class="w-full flex items-start gap-3.5 p-3.5 rounded-xl border text-left transition-all duration-150 cursor-pointer select-none">
+
+                                    <div :class="answers[{{ $soal->id }}] == {{ $pilihan->id }} ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'"
+                                         class="w-6 h-6 shrink-0 rounded-lg flex items-center justify-center font-bold text-xs transition-colors mt-0.5">
+                                        {{ $labelOption }}
+                                    </div>
+
+                                    <div class="text-xs sm:text-sm text-slate-800 leading-snug pt-0.5 flex-1 font-medium">
+                                        {!! $pilihan->teks_pilihan !!}
+                                    </div>
+                                </button>
+                            @endforeach
+                        </div>
+
                     </div>
-
-                    <!-- PILIHAN JAWABAN -->
-                    <div class="space-y-3 pt-4 border-t border-slate-100">
-                        @foreach ($urutanPilihanIds as $pilihanIndex => $pilihanId)
-                            @php
-                                $pilihan = $pilihans->get($pilihanId);
-                                if (!$pilihan) continue;
-                                $labelOption = chr(65 + $pilihanIndex);
-                            @endphp
-
-                            <button @click="selectAnswer({{ $soal->id }}, {{ $pilihan->id }})"
-                                    :class="answers[{{ $soal->id }}] == {{ $pilihan->id }} ? 'border-blue-600 bg-blue-50/60 ring-2 ring-blue-500/20' : 'border-slate-200/90 hover:bg-slate-50'"
-                                    class="w-full flex items-start gap-4 p-4 rounded-lg border text-left transition-all duration-150 cursor-pointer select-none">
-
-                                <div :class="answers[{{ $soal->id }}] == {{ $pilihan->id }} ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'"
-                                     class="w-7 h-7 shrink-0 rounded flex items-center justify-center font-bold text-xs transition-colors">
-                                    {{ $labelOption }}
-                                </div>
-
-                                <div class="text-xs sm:text-sm text-slate-800 leading-snug pt-0.5 flex-1 font-medium">
-                                    {!! $pilihan->teks_pilihan !!}
-                                </div>
-                            </button>
-                        @endforeach
-                    </div>
-
-                </div>
-            @endforeach
+                @endforeach
+            </div>
 
             <!-- BOTTOM ACTION BUTTONS -->
-            <div class="flex items-center justify-between pt-2">
+            <div class="flex items-center justify-between pt-3 shrink-0">
                 <button @click="currentStep > 1 ? currentStep-- : null"
                         :disabled="currentStep === 1"
                         :class="currentStep === 1 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-50 text-slate-700'"
-                        class="px-5 py-2.5 rounded-lg border border-slate-200 bg-white text-xs font-bold transition flex items-center gap-2 shadow-xs cursor-pointer">
+                        class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold transition flex items-center gap-2 shadow-xs cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                     <span>Sebelumnya</span>
                 </button>
 
                 <button @click="toggleBookmark(getCurrentSoalId())"
-                        :class="bookmarks[getCurrentSoalId()] ? 'text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200' : 'text-slate-600 hover:text-slate-800 px-3 py-1.5'"
-                        class="flex items-center gap-2 text-xs font-bold transition cursor-pointer">
+                        :class="bookmarks[getCurrentSoalId()] ? 'text-amber-600 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200' : 'text-slate-600 hover:text-slate-800 px-3 py-1.5'"
+                        class="flex items-center gap-1.5 text-xs font-bold transition cursor-pointer">
                     <svg class="w-4 h-4" :class="bookmarks[getCurrentSoalId()] ? 'fill-amber-500 text-amber-600' : 'text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
                     <span x-text="bookmarks[getCurrentSoalId()] ? 'Ditandai' : 'Tandai Soal'">Tandai Soal</span>
                 </button>
@@ -169,7 +169,7 @@
                 <button @click="currentStep < {{ $totalSoalCount }} ? currentStep++ : null"
                         :disabled="currentStep === {{ $totalSoalCount }}"
                         :class="currentStep === {{ $totalSoalCount }} ? 'opacity-40 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'"
-                        class="px-6 py-2.5 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer">
+                        class="px-5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer">
                     <span>Berikutnya</span>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 </button>
@@ -177,58 +177,60 @@
 
         </div>
 
-        <!-- KANAN: SIDEBAR NAVIGASI SOAL (COL SPAN 4) -->
-        <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200/90 shadow-xs p-6 sticky top-20">
-            <h3 class="text-sm font-bold text-slate-900 mb-4">Navigasi Soal</h3>
+        <!-- KANAN: SIDEBAR NAVIGASI SOAL -->
+        <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 flex flex-col h-full min-h-0">
+            <h3 class="text-xs font-extrabold text-slate-900 mb-2.5 shrink-0 uppercase tracking-wider">NAVIGASI SOAL</h3>
 
             <!-- LEGEND INDIKATOR STATUS -->
-            <div class="grid grid-cols-2 gap-2.5 text-[11px] font-medium text-slate-500 border-b border-slate-100 pb-4 mb-5">
-                <div class="flex items-center gap-2">
-                    <span class="w-3.5 h-3.5 rounded-xs bg-white border-2 border-blue-600 inline-block"></span>
+            <div class="grid grid-cols-2 gap-2 text-[10px] font-semibold text-slate-500 border-b border-slate-100 pb-3 mb-3 shrink-0">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-blue-600 inline-block shadow-2xs"></span>
                     <span>Aktif</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-3.5 h-3.5 rounded-xs bg-emerald-600 inline-block"></span>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block shadow-2xs"></span>
                     <span>Terjawab</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-3.5 h-3.5 rounded-xs bg-amber-500 inline-block"></span>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-amber-500 inline-block shadow-2xs"></span>
                     <span>Ditandai</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-3.5 h-3.5 rounded-xs bg-slate-200 inline-block"></span>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-indigo-50 border border-indigo-200 inline-block shadow-2xs"></span>
                     <span>Kosong</span>
                 </div>
             </div>
 
-            <!-- GRID BUTTON NOMOR SOAL -->
-            <div class="grid grid-cols-5 gap-2">
-                @foreach ($ujianSoals as $index => $item)
-                    @php $sId = $item->soal_id; @endphp
-                    <button @click="currentStep = {{ $index + 1 }}"
-                            :class="getGridButtonClass({{ $index + 1 }}, {{ $sId }})"
-                            class="w-10 h-10 rounded flex items-center justify-center font-bold text-xs transition cursor-pointer">
-                        {{ $index + 1 }}
-                    </button>
-                @endforeach
+            <!-- GRID BUTTON NOMOR SOAL (KOTAK PRESISI DENGAN ROUNDED-MD DENGAN MODEL TANPA BORDER OUTLINE AKTIF) -->
+            <div class="flex-1 overflow-y-auto pr-1 custom-scrollbar">
+                <div class="grid grid-cols-5 gap-2 justify-items-center">
+                    @foreach ($ujianSoals as $index => $item)
+                        @php $sId = $item->soal_id; @endphp
+                        <button @click="currentStep = {{ $index + 1 }}"
+                                :class="getGridButtonClass({{ $index + 1 }}, {{ $sId }})"
+                                class="w-10 h-10 rounded-md flex items-center justify-center font-extrabold text-xs transition-all duration-150 cursor-pointer shrink-0">
+                            {{ $index + 1 }}
+                        </button>
+                    @endforeach
+                </div>
             </div>
         </div>
 
     </main>
 
     <!-- ========================================================================= -->
-    <!-- 2. MODAL MEMULIHKAN UJIAN (RESTORE SESSION) -->
+    <!-- MODAL DIALOGS (MEMULIHKAN, KONFIRMASI, WAKTU HABIS) -->
     <!-- ========================================================================= -->
     <div x-show="isRestoring" x-transition class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" x-cloak>
-        <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl text-center space-y-5">
-            <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4">
+            <div class="w-14 h-14 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             </div>
             <div class="space-y-1">
-                <h3 class="text-lg font-bold text-slate-900">Memulihkan Ujian</h3>
+                <h3 class="text-base font-bold text-slate-900">Memulihkan Ujian</h3>
                 <p class="text-xs text-slate-500 leading-relaxed">Memuat kembali sesi ujian Anda yang sebelumnya terputus.</p>
             </div>
-            <div class="bg-slate-50/80 rounded-2xl p-4 text-xs space-y-2.5 border border-slate-100/80">
+            <div class="bg-slate-50 rounded-2xl p-3.5 text-xs space-y-2 border border-slate-100">
                 <div class="flex justify-between items-center text-slate-500">
                     <span>Posisi Terakhir</span>
                     <span class="font-bold text-blue-600" x-text="'Soal No. ' + currentStep">Soal No. 1</span>
@@ -241,26 +243,22 @@
             <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                 <div class="bg-blue-600 h-full transition-all duration-300 rounded-full" :style="'width: ' + restoreProgress + '%'"></div>
             </div>
-            <p class="text-[11px] text-slate-400 font-medium" x-text="'Memuat data (' + restoreProgress + '%)'"></p>
         </div>
     </div>
 
-    <!-- ========================================================================= -->
-    <!-- 3. MODAL KONFIRMASI SELESAI UJIAN (MANUAL USER CONFIRMATION) -->
-    <!-- ========================================================================= -->
     <div x-show="showConfirmModal" x-transition class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" x-cloak>
         <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
-            <div class="p-6 border-b border-slate-100 flex items-center gap-3">
+            <div class="p-5 border-b border-slate-100 flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
                 <h3 class="text-base font-bold text-slate-900">Selesaikan Ujian?</h3>
             </div>
-            <div class="p-6 space-y-4">
+            <div class="p-5 space-y-3">
                 <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
                     Anda akan mengakhiri sesi ujian ini. Pastikan semua jawaban telah diperiksa kembali.
                 </p>
-                <div class="bg-slate-50/80 rounded-2xl p-4 text-xs space-y-3 border border-slate-100/80">
+                <div class="bg-slate-50 rounded-2xl p-3.5 text-xs space-y-2.5 border border-slate-100">
                     <div class="flex justify-between items-center">
                         <span class="text-slate-600">Belum Dijawab</span>
                         <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold" x-text="unansweredCount">0</span>
@@ -272,36 +270,50 @@
                 </div>
             </div>
             <div class="p-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-end gap-3">
-                <button @click="showConfirmModal = false" class="px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+                <button @click="showConfirmModal = false" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
                     Batal
                 </button>
-                <button @click="confirmSubmitAndRedirect()" class="px-5 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md shadow-blue-500/20 transition cursor-pointer">
+                <button @click="confirmSubmitAndRedirect()" class="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md shadow-blue-500/20 transition cursor-pointer">
                     Selesai & Kirim
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- ========================================================================= -->
-    <!-- 4. MODAL WAKTU UJIAN HABIS (AUTO SUBMIT TIMER EXPIRED) -->
-    <!-- ========================================================================= -->
     <div x-show="isTimeUpModal" x-transition class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" x-cloak>
-        <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl text-center space-y-6">
-            <div class="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center space-y-5">
+            <div class="w-14 h-14 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             </div>
-            <div class="space-y-2">
-                <h3 class="text-lg font-bold text-slate-900">Waktu Ujian Habis</h3>
+            <div class="space-y-1">
+                <h3 class="text-base font-bold text-slate-900">Waktu Ujian Habis</h3>
                 <p class="text-xs text-slate-500 leading-relaxed">Sesi ujian telah berakhir. Jawaban Anda sedang diproses secara otomatis.</p>
             </div>
-            <div class="flex flex-col items-center gap-2 pt-2">
-                <div class="w-7 h-7 border-3 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+            <div class="flex flex-col items-center gap-2 pt-1">
+                <div class="w-6 h-6 border-3 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
                 <span class="text-xs font-semibold text-slate-500">Mengirim Jawaban...</span>
             </div>
         </div>
     </div>
 
 </div>
+
+<style>
+/* CSS Scrollbar Halus Internal Card */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+}
+</style>
 
 <!-- ALPINE JS ENGINE HANDLER -->
 <script>
@@ -337,7 +349,6 @@ function examEngine(initialSeconds, initialAnswers, initialBookmarks, totalQuest
         },
 
         initEngine() {
-            // Simulasi restore progress modal saat halaman dimuat
             let interval = setInterval(() => {
                 if (this.restoreProgress < 100) {
                     this.restoreProgress += 30;
@@ -347,7 +358,6 @@ function examEngine(initialSeconds, initialAnswers, initialBookmarks, totalQuest
                 }
             }, 150);
 
-            // Watcher Status Online/Offline Notice
             this.$watch('isOnline', (val) => {
                 if (val) {
                     this.showOnlineNotice = true;
@@ -355,7 +365,6 @@ function examEngine(initialSeconds, initialAnswers, initialBookmarks, totalQuest
                 }
             });
 
-            // Countdown Timer Engine
             const timer = setInterval(() => {
                 if (this.remainingSeconds > 0) {
                     this.remainingSeconds--;
@@ -369,7 +378,6 @@ function examEngine(initialSeconds, initialAnswers, initialBookmarks, totalQuest
                 }
             }, 1000);
 
-            // Anti-Cheating Event Logger
             const logAntiCheat = (eventType) => {
                 fetch(logUrl, {
                     method: 'POST',
@@ -441,16 +449,20 @@ function examEngine(initialSeconds, initialAnswers, initialBookmarks, totalQuest
         },
 
         getGridButtonClass(step, soalId) {
+            // 1. Soal Aktif yang sedang dibuka (Tanpa border luar/ring)
             if (this.currentStep === step) {
-                return 'bg-white border-2 border-blue-600 text-blue-600 font-bold shadow-xs';
+                return 'bg-blue-600 text-white font-extrabold shadow-sm';
             }
+            // 2. Ditandai Ragu-ragu
             if (this.bookmarks[soalId]) {
-                return 'bg-amber-500 text-white font-bold';
+                return 'bg-amber-500 text-white font-extrabold hover:bg-amber-600';
             }
+            // 3. Terjawab
             if (this.answers[soalId] !== null && this.answers[soalId] !== undefined && this.answers[soalId] !== '') {
-                return 'bg-emerald-600 text-white font-bold';
+                return 'bg-emerald-600 text-white font-extrabold hover:bg-emerald-700';
             }
-            return 'bg-slate-200 text-slate-700 hover:bg-slate-300 font-medium';
+            // 4. Kosong / Belum Dijawab (Biru Muda Soft)
+            return 'bg-indigo-50/80 text-slate-700 hover:bg-indigo-100/90 font-bold border border-indigo-100/80';
         },
 
         confirmSubmitAndRedirect() {

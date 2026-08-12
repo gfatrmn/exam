@@ -19,12 +19,14 @@ class DashboardController extends Controller
      */
     public function index(): View
     {
-        // 1. KPI Cards & Stat Pengerjaan (1 Query Aggregation High Performance)
-        $stats = DB::table('peserta')
-            ->leftJoin('ujian_pesertas', 'peserta.id', '=', 'ujian_pesertas.peserta_id')
+        // 1. Total Peserta Unik Terdaftar (Akurat & Cepat)
+        $totalPeserta = Peserta::count();
+
+        // 2. Query Aggregation Sesi Penugasan Ujian & Hasil (Single High Performance Query)
+        $statsUjian = DB::table('ujian_pesertas')
             ->leftJoin('hasil_ujians', 'ujian_pesertas.id', '=', 'hasil_ujians.ujian_peserta_id')
             ->selectRaw("
-                COUNT(DISTINCT peserta.id) as total_peserta,
+                COUNT(ujian_pesertas.id) as total_sesi,
                 SUM(CASE WHEN ujian_pesertas.status = 'submitted' THEN 1 ELSE 0 END) as total_selesai,
                 SUM(CASE WHEN ujian_pesertas.status = 'in_progress' THEN 1 ELSE 0 END) as total_mengerjakan,
                 SUM(CASE WHEN ujian_pesertas.status = 'assigned' OR ujian_pesertas.status IS NULL THEN 1 ELSE 0 END) as total_belum,
@@ -39,11 +41,17 @@ class DashboardController extends Controller
         $totalKategori = KategoriSoal::count();
 
         // Hitung Persentase Kelulusan
-        $totalSelesai = $stats->total_selesai ?? 0;
-        $totalLulus = $stats->total_lulus ?? 0;
+        $totalSelesai = $statsUjian->total_selesai ?? 0;
+        $totalLulus = $statsUjian->total_lulus ?? 0;
         $tingkatKelulusan = $totalSelesai > 0 ? round(($totalLulus / $totalSelesai) * 100, 1) : 0;
 
-        // 2. Top 5 Peserta Nilai Tertinggi
+        // Persentase Progress Pengerjaan Sesi
+        $totalSesi = $statsUjian->total_sesi ?? 0;
+        $persenBelum = $totalSesi > 0 ? round((($statsUjian->total_belum ?? 0) / $totalSesi) * 100, 1) : 0;
+        $persenMengerjakan = $totalSesi > 0 ? round((($statsUjian->total_mengerjakan ?? 0) / $totalSesi) * 100, 1) : 0;
+        $persenSelesai = $totalSesi > 0 ? round(($totalSelesai / $totalSesi) * 100, 1) : 0;
+
+        // 3. Top 5 Peserta Nilai Tertinggi (Aman dengan Select Spesifik)
         $topPeserta = DB::table('hasil_ujians')
             ->join('ujian_pesertas', 'hasil_ujians.ujian_peserta_id', '=', 'ujian_pesertas.id')
             ->join('peserta', 'ujian_pesertas.peserta_id', '=', 'peserta.id')
@@ -60,8 +68,8 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        // 3. Distribusi Peserta Berdasarkan Asal Instansi (Top 5 Instansi)
-        $distribusiInstansi = Peserta::select('asal_instansi', DB::raw('COUNT(*) as total'))
+        // 4. Distribusi Peserta Berdasarkan Asal Instansi (Top 5 Instansi - Safe Query)
+        $distribusiInstansi = Peserta::select('asal_instansi', DB::raw('COUNT(id) as total'))
             ->whereNotNull('asal_instansi')
             ->where('asal_instansi', '!=', '')
             ->groupBy('asal_instansi')
@@ -69,14 +77,18 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        // 4. Status Akses Ujian Global (Cache System)
+        // 5. Status Akses Ujian Global
         $aksesUjianBuka = (bool) Cache::get('sistem_akses_ujian_buka', true);
 
         return view('admin.dashboard', compact(
-            'stats',
+            'totalPeserta',
+            'statsUjian',
             'totalSoal',
             'totalKategori',
             'tingkatKelulusan',
+            'persenBelum',
+            'persenMengerjakan',
+            'persenSelesai',
             'topPeserta',
             'distribusiInstansi',
             'aksesUjianBuka'
