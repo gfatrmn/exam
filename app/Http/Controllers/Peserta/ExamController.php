@@ -11,7 +11,9 @@ use App\Services\ScoringService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -29,16 +31,22 @@ class ExamController extends Controller
     /**
      * Halaman Welcome / Konfirmasi Sebelum Ujian
      */
-    public function welcome(Ujian $ujian): View|RedirectResponse
+    public function welcome(Ujian $ujian): View|RedirectResponse|Response
     {
         /** @var \App\Models\Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
+        // 1. Validasi Gerbang Akses Global Admin
+        $aksesUjianBuka = (bool) Cache::get('sistem_akses_ujian_buka', true);
+        if (!$aksesUjianBuka) {
+            return response()->view('peserta.ujian.closed', compact('ujian'), 403);
+        }
+
+        // 2. Validasi Ujian Diterbitkan
         if (!$ujian->is_published) {
             abort(403, 'Ujian ini belum diterbitkan oleh administrator.');
         }
 
-        // Cari atau buat record pendaftaran ujian secara aman
         $attempt = UjianPeserta::firstOrCreate(
             [
                 'ujian_id'   => $ujian->id,

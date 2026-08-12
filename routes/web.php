@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 | 1. ROOT & LOGIN UNIVERSAL (ADMIN & PESERTA)
 |--------------------------------------------------------------------------
 */
+
 Route::get('/', function () {
     return redirect()->route('login');
 });
@@ -45,23 +46,29 @@ Route::prefix('peserta')->name('peserta.')->middleware(['auth:peserta'])->group(
 
     // Flow Pengerjaan Ujian
     Route::prefix('ujian')->name('ujian.')->group(function () {
-        // Instruksi & Konfirmasi Ujian
-        Route::get('/{ujian}/welcome', [PesertaExamController::class, 'welcome'])->name('welcome');
 
-        // Start / Resume Attempt
-        Route::post('/{ujian}/start', [PesertaExamController::class, 'start'])->name('start');
-
-        // Lembar Pengerjaan Soal
-        Route::get('/{ujian}', [PesertaExamController::class, 'show'])->name('show');
-
-        // Engine Auto-Save Async, Tandai Ragu-Ragu, & Anti-Curang Logger
-        Route::post('/{ujian}/save-answer', [PesertaExamController::class, 'saveAnswer'])->name('save-answer');
-        Route::post('/{ujian}/toggle-bookmark', [PesertaExamController::class, 'toggleBookmark'])->name('toggle-bookmark');
-        Route::post('/{ujian}/log-event', [PesertaExamController::class, 'logEvent'])->name('log-event');
-
-        // Submit & Halaman Selesai
-        Route::post('/{ujian}/submit', [PesertaExamController::class, 'submit'])->name('submit');
+        // Halaman Selesai Ujian & Ringkasan Nilai (Selalu bisa dibuka)
         Route::get('/{ujian}/selesai', [PesertaExamController::class, 'selesai'])->name('selesai');
+
+        // ROUTE PROTESI GERBANG AKSES UJIAN GLOBAL
+        Route::middleware(['exam.access'])->group(function () {
+            // Instruksi & Konfirmasi Ujian
+            Route::get('/{ujian}/welcome', [PesertaExamController::class, 'welcome'])->name('welcome');
+
+            // Start / Resume Attempt
+            Route::post('/{ujian}/start', [PesertaExamController::class, 'start'])->name('start');
+
+            // Lembar Pengerjaan Soal (CAT Interface)
+            Route::get('/{ujian}', [PesertaExamController::class, 'show'])->name('show');
+
+            // Engine Auto-Save Async, Tandai Ragu-Ragu, & Anti-Curang Logger
+            Route::post('/{ujian}/save-answer', [PesertaExamController::class, 'saveAnswer'])->name('save-answer');
+            Route::post('/{ujian}/toggle-bookmark', [PesertaExamController::class, 'toggleBookmark'])->name('toggle-bookmark');
+            Route::post('/{ujian}/log-event', [PesertaExamController::class, 'logEvent'])->name('log-event');
+
+            // Submit Final Ujian
+            Route::post('/{ujian}/submit', [PesertaExamController::class, 'submit'])->name('submit');
+        });
     });
 });
 

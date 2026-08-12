@@ -6,18 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Models\KategoriSoal;
 use App\Models\Peserta;
 use App\Models\Soal;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     /**
      * Tampilkan Ringkasan Data Dashboard Admin Seleksi PKL.
      */
-    public function index()
+    public function index(): View
     {
-        // 1. KPI Cards & Stat Pengerjaan (Menggunakan 1 Query Join & Aggregation)
+        // 1. KPI Cards & Stat Pengerjaan (1 Query Aggregation High Performance)
         $stats = DB::table('peserta')
             ->leftJoin('ujian_pesertas', 'peserta.id', '=', 'ujian_pesertas.peserta_id')
             ->leftJoin('hasil_ujians', 'ujian_pesertas.id', '=', 'hasil_ujians.ujian_peserta_id')
@@ -34,14 +36,14 @@ class DashboardController extends Controller
 
         // Total Bank Soal & Kategori
         $totalSoal = Soal::count();
-        $totalKategori = KategoriSoal::where('is_active', true)->count();
+        $totalKategori = KategoriSoal::count();
 
         // Hitung Persentase Kelulusan
         $totalSelesai = $stats->total_selesai ?? 0;
         $totalLulus = $stats->total_lulus ?? 0;
         $tingkatKelulusan = $totalSelesai > 0 ? round(($totalLulus / $totalSelesai) * 100, 1) : 0;
 
-        // 2. Top 5 Peserta Nilai Tertinggi (Membaca dari Relasi hasil_ujians)
+        // 2. Top 5 Peserta Nilai Tertinggi
         $topPeserta = DB::table('hasil_ujians')
             ->join('ujian_pesertas', 'hasil_ujians.ujian_peserta_id', '=', 'ujian_pesertas.id')
             ->join('peserta', 'ujian_pesertas.peserta_id', '=', 'peserta.id')
@@ -68,7 +70,7 @@ class DashboardController extends Controller
             ->get();
 
         // 4. Status Akses Ujian Global (Cache System)
-        $aksesUjianBuka = Cache::get('sistem_akses_ujian_buka', true);
+        $aksesUjianBuka = (bool) Cache::get('sistem_akses_ujian_buka', true);
 
         return view('admin.dashboard', compact(
             'stats',
@@ -84,14 +86,17 @@ class DashboardController extends Controller
     /**
      * Switch On/Off Gerbang Akses Ujian bagi Seluruh Peserta.
      */
-    public function toggleUjianAkses(Request $request)
+    public function toggleUjianAkses(Request $request): RedirectResponse
     {
-        $currentState = Cache::get('sistem_akses_ujian_buka', true);
+        $currentState = (bool) Cache::get('sistem_akses_ujian_buka', true);
         $newState = !$currentState;
 
+        // Simpan Permanen ke Cache Server
         Cache::forever('sistem_akses_ujian_buka', $newState);
 
         $statusTeks = $newState ? 'DIBUKA' : 'DITUTUP';
-        return redirect()->back()->with('success', "Akses pengerjaan ujian secara global berhasil {$statusTeks}.");
+        $alertType = $newState ? 'success' : 'warning';
+
+        return redirect()->back()->with($alertType, "Akses pengerjaan ujian secara global berhasil {$statusTeks}.");
     }
 }

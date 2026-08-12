@@ -5,6 +5,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
+use App\Http\Middleware\CheckExamAccess;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,8 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Arahkan semua request yang unauthenticated ke route 'login' universal
-        $middleware->redirectGuestsTo(fn (Request $request) => route('login'));
+        $middleware->alias([
+            'exam.access' => CheckExamAccess::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
