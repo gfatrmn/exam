@@ -38,7 +38,7 @@ class ExamController extends Controller
             abort(403, 'Ujian ini belum diterbitkan oleh administrator.');
         }
 
-        // Cari atau buat record pendaftaran ujian
+        // Cari atau buat record pendaftaran ujian secara aman
         $attempt = UjianPeserta::firstOrCreate(
             [
                 'ujian_id'   => $ujian->id,
@@ -126,7 +126,8 @@ class ExamController extends Controller
             ->get();
 
         // Ambil data jawaban & bookmark dalam 1 Query Tunggal
-        $answersQuery = $attempt->jawabans()
+        $answersQuery = DB::table('jawabans')
+            ->where('ujian_peserta_id', $attempt->id)
             ->select('soal_id', 'pilihan_jawaban_id', 'is_bookmarked')
             ->get();
 
@@ -134,7 +135,7 @@ class ExamController extends Controller
             ->pluck('pilihan_jawaban_id', 'soal_id')
             ->toArray();
 
-        $bookmarks = $answersQuery->where('is_bookmarked', true)
+        $bookmarks = $answersQuery->where('is_bookmarked', 1)
             ->pluck('is_bookmarked', 'soal_id')
             ->toArray();
 
@@ -166,8 +167,8 @@ class ExamController extends Controller
 
         // Validasi Input Lebih Ketat
         $validated = $request->validate([
-            'soal_id'            => 'required|integer|exists:soal,id',
-            'pilihan_jawaban_id' => 'required|integer|exists:pilihan_jawaban,id',
+            'soal_id'            => 'required|integer|exists:soals,id',
+            'pilihan_jawaban_id' => 'required|integer|exists:pilihan_jawabans,id',
         ]);
 
         $this->scoringService->saveAnswer($attempt, $validated['soal_id'], $validated['pilihan_jawaban_id']);
@@ -197,7 +198,7 @@ class ExamController extends Controller
         }
 
         $validated = $request->validate([
-            'soal_id' => 'required|integer|exists:soal,id',
+            'soal_id' => 'required|integer|exists:soals,id',
         ]);
 
         $isBookmarked = $this->scoringService->toggleBookmark($attempt, $validated['soal_id']);

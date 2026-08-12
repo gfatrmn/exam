@@ -23,7 +23,7 @@ class ScoringService
         $soal = Soal::findOrFail($soalId);
 
         $isCorrect = (bool) $pilihan->is_jawaban_benar;
-        $bobotDiperoleh = $isCorrect ? ($soal->bobot_nilai ?? 1.00) : 0.00;
+        $bobotDiperoleh = $isCorrect ? ((float) ($soal->bobot_nilai ?? 1.00)) : 0.00;
 
         $jawaban = Jawaban::updateOrCreate(
             [
@@ -65,11 +65,12 @@ class ScoringService
     }
 
     /**
-     * Submit & Finalisasi Nilai Ujian
+     * Submit & Finalisasi Nilai Ujian (Dengan Database Transaction & Lock)
      */
     public function submitExam(UjianPeserta $attempt): HasilUjian
     {
         return DB::transaction(function () use ($attempt) {
+            // Lock record attempt untuk mencegah double submit
             $attempt = UjianPeserta::where('id', $attempt->id)->lockForUpdate()->first();
 
             if ($attempt->status === 'submitted') {
@@ -81,8 +82,10 @@ class ScoringService
             $attempt->submitted_at = $now;
             $attempt->save();
 
+            // Total Soal yang Dialokasikan
             $totalSoal = DB::table('ujian_soals')->where('ujian_peserta_id', $attempt->id)->count();
 
+            // Hitung statistik jawaban dari tabel jawabans
             $statsJawaban = DB::table('jawabans')
                 ->where('ujian_peserta_id', $attempt->id)
                 ->selectRaw("
@@ -99,6 +102,7 @@ class ScoringService
             $jumlahKosong  = max(0, $totalSoal - $jumlahDijawab);
             $totalBobot    = $statsJawaban->total_bobot ?? 0;
 
+            // Maksimal Bobot Seluruh Soal Ujian
             $maxBobot = DB::table('ujian_soals')
                 ->join('soals', 'ujian_soals.soal_id', '=', 'soals.id')
                 ->where('ujian_soals.ujian_peserta_id', $attempt->id)
@@ -108,25 +112,29 @@ class ScoringService
                 $maxBobot = $totalSoal > 0 ? $totalSoal : 1;
             }
 
+            // Hitung Nilai Akhir (Skala 0 - 100)
             $nilaiAkhir = round(($totalBobot / $maxBobot) * 100, 2);
-            $passingGrade = $attempt->ujian->passing_grade ?? 60.00;
+            $passingGrade = $attempt->ujian->passing_grade ?? 70.00;
             $statusLulus  = $nilaiAkhir >= $passingGrade ? 'lulus' : 'tidak_lulus';
             $durasiDetik  = $now->diffInSeconds($attempt->started_at ?? $now);
 
-            return HasilUjian::create([
-                'ujian_peserta_id'  => $attempt->id,
-                'jumlah_soal'       => $totalSoal,
-                'jumlah_dijawab'    => $jumlahDijawab,
-                'jumlah_benar'      => $jumlahBenar,
-                'jumlah_salah'      => $jumlahSalah,
-                'jumlah_kosong'     => $jumlahKosong,
-                'total_bobot'       => $totalBobot,
-                'nilai'             => $nilaiAkhir,
-                'status'            => $statusLulus,
-                'waktu_mulai'       => $attempt->started_at ?? $now,
-                'waktu_selesai'     => $now,
-                'durasi_pengerjaan' => $durasiDetik,
-            ]);
+            // Simpan Hasil Akhir ke Tabel hasil_ujians
+            return HasilUjian::updateOrCreate(
+                ['ujian_peserta_id' => $attempt->id],
+                [
+                    'jumlah_soal'       => $totalSoal,
+                    'jumlah_dijawab'    => $jumlahDijawab,
+                    'jumlah_benar'      => $jumlahBenar,
+                    'jumlah_salah'      => $jumlahSalah,
+                    'jumlah_kosong'     => $jumlahKosong,
+                    'total_bobot'       => $totalBobot,
+                    'nilai'             => $nilaiAkhir,
+                    'status'            => $statusLulus,
+                    'waktu_mulai'       => $attempt->started_at ?? $now,
+                    'waktu_selesai'     => $now,
+                    'durasi_pengerjaan' => $durasiDetik,
+                ]
+            );
         });
     }
 }

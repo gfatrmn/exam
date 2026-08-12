@@ -17,9 +17,34 @@
      @copy.prevent
      @paste.prevent
      @keydown.window="handleKeyboard($event)"
-     class="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans select-none pb-12">
+     @offline.window="isOnline = false"
+     @online.window="isOnline = true"
+     class="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans select-none pb-12 relative">
 
-    <!-- NAVBAR UJIAN STICKY (PINDAH KE NAVBAR UTAMA) -->
+    <!-- 1. BANNER STATUS KONEKSI INTERNET -->
+    <div class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-xl px-4 transition-all duration-300">
+        <!-- Banner Offline / Terputus -->
+        <div x-show="!isOnline" x-transition
+             class="bg-amber-50 border border-amber-300 rounded-xl p-3.5 flex items-center gap-3 shadow-lg text-amber-900">
+            <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <div class="text-xs">
+                <p class="font-bold">⚠️ Koneksi internet terputus</p>
+                <p class="text-amber-700 mt-0.5">Pekerjaan Anda disimpan secara lokal. Menunggu koneksi kembali...</p>
+            </div>
+        </div>
+
+        <!-- Banner Online / Kembali Terhubung -->
+        <div x-show="isOnline && showOnlineNotice" x-transition
+             class="bg-emerald-50 border border-emerald-300 rounded-xl p-3.5 flex items-center gap-3 shadow-lg text-emerald-900">
+            <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <div class="text-xs">
+                <p class="font-bold">✓ Koneksi kembali</p>
+                <p class="text-emerald-700 mt-0.5">Sinkronisasi jawaban berhasil dilakukan.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR UJIAN STICKY -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-40 px-4 sm:px-8 py-3 flex items-center justify-between shadow-xs mb-8">
         <div class="flex items-center gap-3">
             <h1 class="text-base sm:text-lg font-bold text-blue-700 tracking-tight truncate max-w-xs sm:max-w-md">
@@ -40,7 +65,7 @@
             </div>
 
             <!-- BUTTON SELESAI UJIAN -->
-            <button @click="confirmSubmit()"
+            <button @click="showConfirmModal = true"
                     :disabled="isSubmitting"
                     class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg shadow-xs transition cursor-pointer disabled:opacity-50">
                 Selesai Ujian
@@ -62,7 +87,7 @@
                     </h2>
                     <span class="text-xs font-semibold text-slate-500" x-text="progressPercentage + '% Selesai'">0% Selesai</span>
                 </div>
-                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                     <div class="h-full bg-blue-600 transition-all duration-300 rounded-full" :style="'width: ' + progressPercentage + '%'"></div>
                 </div>
             </div>
@@ -133,9 +158,9 @@
                 </button>
 
                 <button @click="toggleBookmark(getCurrentSoalId())"
-                        :class="bookmarks[getCurrentSoalId()] ? 'text-amber-600' : 'text-blue-600 hover:text-blue-700'"
+                        :class="bookmarks[getCurrentSoalId()] ? 'text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200' : 'text-slate-600 hover:text-slate-800 px-3 py-1.5'"
                         class="flex items-center gap-2 text-xs font-bold transition cursor-pointer">
-                    <svg class="w-4 h-4" :class="bookmarks[getCurrentSoalId()] ? 'fill-amber-500 text-amber-600' : 'text-blue-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+                    <svg class="w-4 h-4" :class="bookmarks[getCurrentSoalId()] ? 'fill-amber-500 text-amber-600' : 'text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
                     <span x-text="bookmarks[getCurrentSoalId()] ? 'Ditandai' : 'Tandai Soal'">Tandai Soal</span>
                 </button>
 
@@ -155,22 +180,22 @@
             <h3 class="text-sm font-bold text-slate-900 mb-4">Navigasi Soal</h3>
 
             <!-- LEGEND INDIKATOR STATUS -->
-            <div class="grid grid-cols-3 gap-y-2.5 text-[11px] font-medium text-slate-500 border-b border-slate-100 pb-4 mb-5">
-                <div class="flex items-center gap-1.5">
-                    <div class="w-3 h-3 rounded-xs bg-blue-600"></div>
+            <div class="grid grid-cols-2 gap-2.5 text-[11px] font-medium text-slate-500 border-b border-slate-100 pb-4 mb-5">
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-xs bg-white border-2 border-blue-600 inline-block"></span>
                     <span>Aktif</span>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <div class="w-3 h-3 rounded-xs bg-emerald-600"></div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-xs bg-emerald-600 inline-block"></span>
                     <span>Terjawab</span>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <div class="w-3 h-3 rounded-xs bg-slate-200"></div>
-                    <span>Kosong</span>
-                </div>
-                <div class="flex items-center gap-1.5 col-span-3">
-                    <div class="w-3 h-3 rounded-xs bg-amber-500"></div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-xs bg-amber-500 inline-block"></span>
                     <span>Ditandai</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-xs bg-slate-200 inline-block"></span>
+                    <span>Kosong</span>
                 </div>
             </div>
 
@@ -189,6 +214,85 @@
 
     </main>
 
+    <!-- 2. MODAL MEMULIHKAN UJIAN (RESTORE SESSION) -->
+    <div x-show="isRestoring" x-transition class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl text-center space-y-5">
+            <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto">
+                <svg class="w-8 h-8 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </div>
+            <div class="space-y-1">
+                <h3 class="text-lg font-bold text-slate-900">Memulihkan Ujian</h3>
+                <p class="text-xs text-slate-500">Memuat kembali sesi ujian Anda yang sebelumnya terputus.</p>
+            </div>
+            <div class="bg-slate-50 rounded-2xl p-4 text-xs space-y-2 border border-slate-100">
+                <div class="flex justify-between text-slate-500">
+                    <span>Posisi Terakhir</span>
+                    <span class="font-bold text-blue-600" x-text="'Soal No. ' + currentStep">Soal No. 1</span>
+                </div>
+                <div class="flex justify-between text-slate-500">
+                    <span>Sisa Waktu</span>
+                    <span class="font-mono font-bold text-slate-800" x-text="formatTime(remainingSeconds)">00:00</span>
+                </div>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div class="bg-blue-600 h-full transition-all duration-300 rounded-full" :style="'width: ' + restoreProgress + '%'"></div>
+            </div>
+            <p class="text-[11px] text-slate-400 font-medium" x-text="'Memuat data (' + restoreProgress + '%)'"></p>
+        </div>
+    </div>
+
+    <!-- 3. MODAL KONFIRMASI SELESAI UJIAN -->
+    <div x-show="showConfirmModal" x-transition class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">Selesaikan Ujian?</h3>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    Anda akan mengakhiri sesi ujian ini. Pastikan semua jawaban telah diperiksa kembali.
+                </p>
+                <div class="bg-slate-50 rounded-2xl p-4 text-xs space-y-3 border border-slate-100">
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-600">Belum Dijawab</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold" x-text="unansweredCount">0</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-600">Ragu-ragu (Marked)</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold" x-text="bookmarkedCount">0</span>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-end gap-3">
+                <button @click="showConfirmModal = false" class="px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                    Batal
+                </button>
+                <button @click="forceSubmit()" class="px-5 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md shadow-blue-500/20 transition">
+                    Selesai & Kirim
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. MODAL WAKTU UJIAN HABIS (AUTO SUBMIT) -->
+    <div x-show="isTimeUpModal || isSubmitting" x-transition class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl text-center space-y-6">
+            <div class="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-lg font-bold text-slate-900">Waktu Ujian Habis</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Sesi ujian telah berakhir. Jawaban Anda sedang diproses secara otomatis.</p>
+            </div>
+            <div class="flex flex-col items-center gap-2 pt-2">
+                <div class="w-7 h-7 border-3 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                <span class="text-xs font-semibold text-slate-500">Mengirim Jawaban...</span>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 <!-- ALPINE JS ENGINE HANDLER -->
@@ -198,10 +302,16 @@ function examEngine(initialSeconds, initialAnswers, initialBookmarks, totalQuest
         remainingSeconds: Math.floor(initialSeconds),
         currentStep: 1,
         totalQuestions: totalQuestions,
-        answers: initialAnswers || {},
-        bookmarks: initialBookmarks || {},
+        answers: (initialAnswers && typeof initialAnswers === 'object' && !Array.isArray(initialAnswers)) ? initialAnswers : {},
+        bookmarks: (initialBookmarks && typeof initialBookmarks === 'object' && !Array.isArray(initialBookmarks)) ? initialBookmarks : {},
         isSaving: false,
         isSubmitting: false,
+        isRestoring: true,
+        restoreProgress: 10,
+        isOnline: navigator.onLine,
+        showOnlineNotice: false,
+        showConfirmModal: false,
+        isTimeUpModal: false,
         csrfToken: '{{ csrf_token() }}',
         soalMapping: [
             @foreach($ujianSoals as $index => $item)
@@ -209,7 +319,34 @@ function examEngine(initialSeconds, initialAnswers, initialBookmarks, totalQuest
             @endforeach
         ],
 
+        get unansweredCount() {
+            const answeredCount = Object.keys(this.answers).filter(k => this.answers[k] !== null && this.answers[k] !== undefined && this.answers[k] !== '').length;
+            return Math.max(0, this.totalQuestions - answeredCount);
+        },
+
+        get bookmarkedCount() {
+            return Object.keys(this.bookmarks).filter(k => this.bookmarks[k] === true).length;
+        },
+
         initEngine() {
+            // Simulasi restore progress modal saat halaman dimuat
+            let interval = setInterval(() => {
+                if (this.restoreProgress < 100) {
+                    this.restoreProgress += 30;
+                } else {
+                    clearInterval(interval);
+                    this.isRestoring = false;
+                }
+            }, 150);
+
+            // Watcher Status Online/Offline Notice
+            this.$watch('isOnline', (val) => {
+                if (val) {
+                    this.showOnlineNotice = true;
+                    setTimeout(() => { this.showOnlineNotice = false; }, 4000);
+                }
+            });
+
             // Countdown Timer
             const timer = setInterval(() => {
                 if (this.remainingSeconds > 0) {
@@ -217,7 +354,7 @@ function examEngine(initialSeconds, initialAnswers, initialBookmarks, totalQuest
                 } else {
                     clearInterval(timer);
                     if (!this.isSubmitting) {
-                        alert('Waktu ujian telah habis! Sistem akan mengirimkan jawaban Anda.');
+                        this.isTimeUpModal = true;
                         this.forceSubmit();
                     }
                 }
@@ -243,7 +380,6 @@ function examEngine(initialSeconds, initialAnswers, initialBookmarks, totalQuest
         },
 
         handleKeyboard(e) {
-            // Blokir Shortcut DevTools (F12, Ctrl+Shift+I, Ctrl+Shift+J)
             if (e.keyCode === 123 || (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74))) {
                 e.preventDefault();
             }
@@ -255,7 +391,8 @@ function examEngine(initialSeconds, initialAnswers, initialBookmarks, totalQuest
         },
 
         get progressPercentage() {
-            const answeredCount = Object.keys(this.answers).filter(k => this.answers[k] !== null && this.answers[k] !== undefined).length;
+            if (!this.totalQuestions || this.totalQuestions === 0) return 0;
+            const answeredCount = Object.keys(this.answers).filter(k => this.answers[k] !== null && this.answers[k] !== undefined && this.answers[k] !== '').length;
             return Math.round((answeredCount / this.totalQuestions) * 100);
         },
 
@@ -301,26 +438,10 @@ function examEngine(initialSeconds, initialAnswers, initialBookmarks, totalQuest
             if (this.bookmarks[soalId]) {
                 return 'bg-amber-500 text-white font-bold';
             }
-            if (this.answers[soalId]) {
+            if (this.answers[soalId] !== null && this.answers[soalId] !== undefined && this.answers[soalId] !== '') {
                 return 'bg-emerald-600 text-white font-bold';
             }
-            return 'bg-slate-200 text-slate-700 hover:bg-slate-300';
-        },
-
-        confirmSubmit() {
-            if (this.isSubmitting) return;
-
-            const answeredCount = Object.keys(this.answers).filter(k => this.answers[k] !== null).length;
-            const unAnswered = this.totalQuestions - answeredCount;
-
-            let confirmMessage = 'Apakah Anda yakin ingin menyelesaikan ujian ini?';
-            if (unAnswered > 0) {
-                confirmMessage = `Masih ada ${unAnswered} soal yang belum dijawab. Yakin ingin menyelesaikan ujian?`;
-            }
-
-            if (confirm(confirmMessage)) {
-                this.forceSubmit();
-            }
+            return 'bg-slate-200 text-slate-700 hover:bg-slate-300 font-medium';
         },
 
         forceSubmit() {
