@@ -12,6 +12,8 @@ class UjianPeserta extends Model
 {
     use HasFactory;
 
+    protected $table = 'ujian_pesertas';
+
     protected $fillable = [
         'ujian_id',
         'peserta_id',
@@ -65,6 +67,14 @@ class UjianPeserta extends Model
     public function jawabans(): HasMany
     {
         return $this->hasMany(Jawaban::class, 'ujian_peserta_id');
+    }
+
+    /**
+     * Alias Relasi Jawaban (Pencegahan Exception Relasi Unidentified)
+     */
+    public function jawabanDetails(): HasMany
+    {
+        return $this->jawabans();
     }
 
     /**

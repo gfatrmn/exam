@@ -7,7 +7,7 @@
 <div x-data="hasilUjianRealtime()" x-init="initData()" class="space-y-4">
 
     <!-- HEADER CARD -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
 
         <!-- BLOK KIRI: IKON CHECK BADGE & TEKS JUDUL -->
         <div class="flex items-start gap-3">
@@ -26,13 +26,13 @@
 
         <!-- BLOK KANAN: TOMBOL AKSI UTAMA -->
         <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
-            <a :href="'{{ url('admin/hasil/export-excel') }}?ujian_id=' + selectedUjianId"
-               class="px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2">
+            <a :href="'{{ route('admin.hasil.export-excel') }}?ujian_id=' + selectedUjianId"
+               class="px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-xs transition-all flex items-center gap-2 cursor-pointer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 Export CSV / Excel
             </a>
             <button type="button" onclick="window.print()"
-               class="px-4 py-2.5 rounded-full bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 shadow-md shadow-rose-500/20 transition-all flex items-center gap-2">
+               class="px-4 py-2.5 rounded-full bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 shadow-xs transition-all flex items-center gap-2 cursor-pointer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                 Cetak Laporan
             </button>
@@ -43,7 +43,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
         <!-- CARD STATISTIK 1: LULUS / TOTAL -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex items-center gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-center gap-4">
             <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 shrink-0 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -59,14 +59,14 @@
         </div>
 
         <!-- CARD STATISTIK 2: RATA-RATA NILAI -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex items-center gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-center gap-4">
             <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 shrink-0 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
                 </svg>
             </div>
             <div class="space-y-0.5 overflow-hidden">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">RATA-RATA NILAI KELASS</span>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">RATA-RATA NILAI KELAS</span>
                 <div class="flex items-baseline gap-1.5">
                     <p class="text-2xl font-black text-indigo-600" x-text="stats.rata_rata">0.0</p>
                     <span class="text-xs font-bold text-slate-400 uppercase">Poin</span>
@@ -77,7 +77,7 @@
     </div>
 
     <!-- MAIN CARD: FILTER & TABEL PESERTA -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden text-xs">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden text-xs">
 
         <!-- FILTER HEADER AREA -->
         <div class="p-4 border-b border-slate-100 bg-white">
@@ -94,7 +94,7 @@
                         </select>
                     </div>
 
-                    <!-- Input Search -->
+                    <!-- Input Search Dengan Live Spinner -->
                     <div class="w-full sm:w-64 relative">
                         <input type="text"
                                x-model="searchQuery"
@@ -102,13 +102,13 @@
                                placeholder="Cari nama / no. peserta..."
                                class="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all">
 
-                        <!-- Search Icon -->
-                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <!-- Search Icon (Hilang saat loading) -->
+                        <svg x-show="!isLoading" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                         </svg>
 
-                        <!-- Spinner Loading Icon -->
-                        <div x-show="isLoading" x-cloak class="absolute right-3 top-2.5 flex items-center pointer-events-none">
+                        <!-- Spinner Loading Icon (Muncul hanya di dalam Input Search) -->
+                        <div x-show="isLoading" class="absolute left-3 top-2.5 flex items-center pointer-events-none">
                             <svg class="animate-spin h-4 w-4 text-indigo-600" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -124,7 +124,7 @@
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                        <th class="py-3.5 px-4 text-center w-14">Rank</th>
+                        <th class="py-3.5 px-4 text-center w-16">Rank</th>
                         <th class="py-3.5 px-4">Peserta</th>
                         <th class="py-3.5 px-4 text-center">Jawaban (B/S/K)</th>
                         <th class="py-3.5 px-4 text-center">Total Skor</th>
@@ -135,32 +135,19 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
 
-                    <!-- BARIS LOADING SPINNER -->
-                    <tr x-show="isLoading" x-cloak>
-                        <td colspan="7" class="py-8 text-center bg-white">
-                            <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/80 shadow-sm">
-                                <svg class="animate-spin h-4 w-4 text-indigo-600" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                                <span class="text-xs font-bold text-slate-700">Memuat data peserta...</span>
-                            </div>
-                        </td>
-                    </tr>
-
                     <!-- BARIS DATA PESERTA -->
-                    <template x-for="item in items" :key="item.rank">
-                        <tr x-show="!isLoading" class="hover:bg-slate-50/80 transition-colors" :class="{'bg-amber-50/20': item.rank <= 3}">
+                    <template x-for="item in items" :key="item.detail_url">
+                        <tr class="hover:bg-slate-50/80 transition-colors" :class="{'bg-amber-50/20': item.rank <= 3}">
                             <!-- Rank Badge -->
-                            <td class="py-3.5 px-4 text-center font-bold">
+                            <td class="py-3.5 px-4 text-center font-bold whitespace-nowrap">
                                 <template x-if="item.rank === 1">
-                                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-100 text-amber-700 font-black border border-amber-300 shadow-sm" title="Peringkat 1">🥇 1</span>
+                                    <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[11px] border border-amber-300 shadow-2xs" title="Peringkat 1">🥇 #1</span>
                                 </template>
                                 <template x-if="item.rank === 2">
-                                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-black border border-slate-300 shadow-sm" title="Peringkat 2">🥈 2</span>
+                                    <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-extrabold text-[11px] border border-slate-300 shadow-2xs" title="Peringkat 2">🥈 #2</span>
                                 </template>
                                 <template x-if="item.rank === 3">
-                                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-orange-100 text-orange-700 font-black border border-orange-300 shadow-sm" title="Peringkat 3">🥉 3</span>
+                                    <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-orange-100 text-orange-800 font-extrabold text-[11px] border border-orange-300 shadow-2xs" title="Peringkat 3">🥉 #3</span>
                                 </template>
                                 <template x-if="item.rank > 3">
                                     <span class="text-slate-500 font-bold" x-text="'#' + item.rank"></span>
@@ -214,7 +201,7 @@
                         </tr>
                     </template>
 
-                    <!-- STATE EMPTY -->
+                    <!-- STATE EMPTY (TAMPIL HANYA JIKA BENAR-BENAR KOSONG & HENTIKAN LOADING) -->
                     <template x-if="items.length === 0 && !isLoading">
                         <tr>
                             <td colspan="7" class="py-8 text-center text-slate-400">
@@ -280,6 +267,8 @@
 
                     if (response.ok) {
                         let res = await response.json();
+
+                        // Perbarui State
                         this.items = res.data;
                         this.stats.total_peserta = res.total_peserta;
                         this.stats.total_lulus = res.total_lulus;

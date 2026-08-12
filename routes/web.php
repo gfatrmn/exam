@@ -117,8 +117,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
     // Hasil, Ranking, & Export
     Route::prefix('hasil')->name('hasil.')->group(function () {
         Route::get('/', [AdminHasilController::class, 'index'])->name('index');
-        Route::get('/{ujian}', [AdminHasilController::class, 'show'])->name('show');
-        Route::get('/{ujian}/export-excel', [AdminHasilController::class, 'exportExcel'])->name('export.excel');
-        Route::get('/{ujian}/export-pdf', [AdminHasilController::class, 'exportPdf'])->name('export.pdf');
+
+        // Export CSV/Excel & PDF (Tanpa parameter URL wajib karena menggunakan query string ?ujian_id=)
+        Route::get('/export-excel', [AdminHasilController::class, 'exportExcel'])->name('export-excel');
+        Route::get('/export-pdf', [AdminHasilController::class, 'exportPdf'])->name('export-pdf');
+
+        // Detail Hasil Ujian Peserta
+        Route::get('/{hasil}', [AdminHasilController::class, 'show'])->name('show');
     });
 });
