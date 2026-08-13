@@ -14,6 +14,9 @@
             isGeneratingAi: false,
             isLoading: false,
 
+            // State Notifikasi Dinamis via AJAX (Tanpa Auto-Dismiss)
+            actionMessage: { text: '', type: '' },
+
             searchQuery: '{{ addslashes($search ?? '') }}',
             selectedKategoriFilter: '{{ $kategoriId ?? '' }}',
             currentPageUrl: window.location.href,
@@ -109,12 +112,24 @@
                     if (response.ok) {
                         this.deleteModal = false;
                         await this.fetchData(this.currentPageUrl);
+
+                        // NOTIFIKASI SUKSES HAPUS (PERMANEN SAMPAI DITUTUP MANUAL)
+                        this.actionMessage = {
+                            text: 'Soal telah berhasil dihapus dari bank soal.',
+                            type: 'success'
+                        };
                     } else {
-                        alert('Gagal menghapus data soal.');
+                        this.actionMessage = {
+                            text: 'Gagal menghapus data soal dari server.',
+                            type: 'error'
+                        };
                     }
                 } catch (error) {
                     console.error('Error delete:', error);
-                    alert('Terjadi kesalahan saat menghapus data.');
+                    this.actionMessage = {
+                        text: 'Terjadi kesalahan jaringan saat menghapus data.',
+                        type: 'error'
+                    };
                 } finally {
                     this.isDeleting = false;
                 }
@@ -162,9 +177,25 @@
             </div>
         </div>
 
-        <!-- NOTIFIKASI SYSTEM -->
+        <!-- NOTIFIKASI DINAMIS (AJAX HAPUS / SYSTEM SESSION) -->
+        <div x-show="actionMessage.text" x-cloak class="transition-all">
+            <div :class="actionMessage.type === 'success' ? 'bg-emerald-50/90 border-emerald-200 text-emerald-800' : 'bg-rose-50/90 border-rose-200 text-rose-800'"
+                 class="p-4 rounded-2xl border text-xs font-medium flex items-center justify-between shadow-sm animate-fade-in">
+                <div class="flex items-center gap-2.5">
+                    <template x-if="actionMessage.type === 'success'">
+                        <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </template>
+                    <template x-if="actionMessage.type === 'error'">
+                        <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </template>
+                    <span x-text="actionMessage.text"></span>
+                </div>
+                <button @click="actionMessage.text = ''" class="font-bold p-1 hover:opacity-75 transition-opacity">&times;</button>
+            </div>
+        </div>
+
         @if (session('success'))
-            <div class="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between shadow-sm">
+            <div class="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between shadow-sm animate-fade-in">
                 <div class="flex items-center gap-2.5">
                     <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span>{{ session('success') }}</span>
@@ -174,7 +205,7 @@
         @endif
 
         @if (session('error'))
-            <div class="p-4 rounded-2xl bg-rose-50/90 border border-rose-200 text-rose-800 text-xs font-medium flex items-center justify-between shadow-sm">
+            <div class="p-4 rounded-2xl bg-rose-50/90 border border-rose-200 text-rose-800 text-xs font-medium flex items-center justify-between shadow-sm animate-fade-in">
                 <div class="flex items-center gap-2.5">
                     <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span>{{ session('error') }}</span>
@@ -221,6 +252,7 @@
                 </div>
             </div>
 
+            <!-- CONTAINER WRAPPER UNTUK REPLACE TABEL & PAGINASI -->
             <div id="tableWrapper">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
@@ -279,10 +311,10 @@
 
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                         <div class="flex items-center justify-center gap-2">
-                                            <a href="{{ route('admin.soal.edit', $soal->id) }}" class="p-2 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors" title="Edit Soal">
+                                            <a href="{{ route('admin.soal.edit', $soal->id) }}" class="p-2 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white transition-colors" title="Edit Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                             </a>
-                                            <button @click="openDeleteModal('{{ $soal->id }}', '{{ addslashes($soal->pertanyaan) }}')" type="button" class="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer" title="Hapus Soal">
+                                            <button @click="openDeleteModal('{{ $soal->id }}', '{{ addslashes($soal->pertanyaan) }}')" type="button" class="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer" title="Hapus Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                             </button>
                                         </div>
@@ -299,15 +331,50 @@
                     </table>
                 </div>
 
-                <!-- FOOTER TABEL: TEKS INFO + PAGINASI -->
+                <!-- FOOTER TABEL: TEKS INFO + PAGINASI CUSTOM RAPI -->
                 <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                    <div class="text-slate-500 font-medium">
+                    <div class="text-slate-500 font-medium text-center sm:text-left">
                         Menampilkan <span class="font-bold text-slate-800">{{ $soals->firstItem() ?? 0 }}</span> - <span class="font-bold text-slate-800">{{ $soals->lastItem() ?? 0 }}</span> dari <span class="font-bold text-slate-800">{{ $soals->total() }}</span> soal
                     </div>
 
-                    <div class="pagination-wrapper">
-                        {{ $soals->links() }}
-                    </div>
+                    @if ($soals->hasPages())
+                        <div class="pagination-wrapper flex items-center justify-center gap-1.5">
+                            {{-- Previous Page Link --}}
+                            @if ($soals->onFirstPage())
+                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100 cursor-not-allowed">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                                </span>
+                            @else
+                                <a href="{{ $soals->previousPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:text-indigo-600 transition-all shadow-xs">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                                </a>
+                            @endif
+
+                            {{-- Pagination Elements --}}
+                            @foreach ($soals->getUrlRange(1, $soals->lastPage()) as $page => $url)
+                                @if ($page == $soals->currentPage())
+                                    <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white bg-indigo-600 shadow-md shadow-indigo-500/30">
+                                        {{ $page }}
+                                    </span>
+                                @else
+                                    <a href="{{ $url }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition-all">
+                                        {{ $page }}
+                                    </a>
+                                @endif
+                            @endforeach
+
+                            {{-- Next Page Link --}}
+                            @if ($soals->hasMorePages())
+                                <a href="{{ $soals->nextPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:text-indigo-600 transition-all shadow-xs">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </a>
+                            @else
+                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100 cursor-not-allowed">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </span>
+                            @endif
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -437,83 +504,6 @@
             </div>
         </template>
     </div>
-
-    <!-- STYLING CSS PAGINASI CLEAN -->
-    <style>
-        .pagination-wrapper nav > div:first-child,
-        .pagination-wrapper nav p {
-            display: none !important;
-        }
-
-        .pagination-wrapper nav {
-            display: inline-flex !important;
-            align-items: center !important;
-            gap: 0.5rem !important;
-            background: transparent !important;
-            box-shadow: none !important;
-            border: none !important;
-        }
-
-        .pagination-wrapper nav a,
-        .pagination-wrapper nav span {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            text-decoration: none !important;
-        }
-
-        .pagination-wrapper nav a * {
-            pointer-events: none !important;
-        }
-
-        .pagination-wrapper nav a {
-            min-width: 1.85rem !important;
-            height: 1.85rem !important;
-            padding: 0 0.35rem !important;
-            font-size: 0.75rem !important;
-            font-weight: 600 !important;
-            color: #64748b !important;
-            border-radius: 9999px !important;
-            cursor: pointer !important;
-            transition: all 0.2s ease-in-out !important;
-        }
-
-        .pagination-wrapper nav a:hover {
-            color: #4f46e5 !important;
-            background-color: #f1f5f9 !important;
-        }
-
-        .pagination-wrapper nav span[aria-current="page"] span,
-        .pagination-wrapper nav span[aria-current="page"] {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            min-width: 2rem !important;
-            height: 2rem !important;
-            padding: 0 0.4rem !important;
-            border-radius: 9999px !important;
-            background-color: #5850ec !important;
-            color: #ffffff !important;
-            font-weight: 700 !important;
-            font-size: 0.8rem !important;
-            box-shadow: 0 0 12px 2px rgba(88, 80, 236, 0.35) !important;
-        }
-
-        .pagination-wrapper nav span[aria-disabled="true"] span,
-        .pagination-wrapper nav span[aria-disabled="true"] {
-            color: #cbd5e1 !important;
-            font-size: 0.75rem !important;
-            cursor: not-allowed !important;
-        }
-
-        .pagination-wrapper nav svg {
-            width: 0.85rem !important;
-            height: 0.85rem !important;
-        }
-    </style>
 
     <!-- SCRIPT INTERCEPT PAGINASI AJAX TANPA REFRESH HALAMAN -->
     <script>
