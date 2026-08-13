@@ -235,7 +235,6 @@
                                 <th class="py-3.5 px-4">Email</th>
                                 <th class="py-3.5 px-4">No. Telepon</th>
                                 <th class="py-3.5 px-4">Asal Instansi</th>
-                                <th class="py-3.5 px-4">Status Akun</th>
                                 <th class="py-3.5 px-4 text-center">Aksi</th>
                             </tr>
                         </thead>
@@ -257,12 +256,7 @@
                                     <td class="py-3.5 px-4 text-slate-600">
                                         {{ $peserta->asal_instansi ?? '—' }}
                                     </td>
-                                    <td class="py-3.5 px-4 whitespace-nowrap">
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 border border-emerald-200/60 text-emerald-700">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                            Aktif
-                                        </span>
-                                    </td>
+
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                         <div class="flex items-center justify-center gap-2">
                                             <button @click="openEditModal({

@@ -157,7 +157,7 @@
                             <!-- Info Peserta -->
                             <td class="py-3.5 px-4">
                                 <p class="font-bold text-slate-800" x-text="item.nama"></p>
-                                <p class="text-[10px] text-slate-400 font-mono mt-0.5" x-text="item.nomor + ' • ' + item.instansi"></p>
+                                <p class="text-[10px] text-slate-400 font-mono mt-0.5" x-text="item.instansi"></p>
                             </td>
 
                             <!-- Jawaban Breakdown -->
