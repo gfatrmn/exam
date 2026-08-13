@@ -16,6 +16,9 @@
             isDeleting: false,
             isLoading: false,
 
+            // State Notifikasi Dinamis via AJAX (Tanpa Auto-Dismiss)
+            actionMessage: { text: '', type: '' },
+
             searchQuery: '{{ addslashes($search ?? '') }}',
 
             newPeserta: { nama_lengkap: '', email: '', nomor_telepon: '', asal_instansi: '' },
@@ -100,6 +103,7 @@
             async submitDelete() {
                 this.isDeleting = true;
                 const deleteUrl = '{{ url("admin/peserta") }}/' + this.deleteTarget.id;
+                const namaPeserta = this.deleteTarget.nama_lengkap;
 
                 try {
                     let response = await fetch(deleteUrl, {
@@ -116,12 +120,24 @@
                     if (response.ok) {
                         this.deleteModal = false;
                         await this.fetchData(window.location.href);
+
+                        // NOTIFIKASI HAPUS BERHASIL (PERMANEN SAMPAI DITUTUP MANUAL)
+                        this.actionMessage = {
+                            text: `Peserta '${namaPeserta}' telah berhasil dihapus.`,
+                            type: 'success'
+                        };
                     } else {
-                        alert('Gagal menghapus data peserta.');
+                        this.actionMessage = {
+                            text: 'Gagal menghapus data peserta dari server.',
+                            type: 'error'
+                        };
                     }
                 } catch (error) {
                     console.error('Error delete:', error);
-                    alert('Terjadi kesalahan saat menghapus data.');
+                    this.actionMessage = {
+                        text: 'Terjadi kesalahan jaringan saat menghapus data.',
+                        type: 'error'
+                    };
                 } finally {
                     this.isDeleting = false;
                 }
@@ -149,20 +165,36 @@
             <div class="flex items-center gap-2.5 shrink-0">
                 <button @click="openImportModal()"
                         type="button"
-                        class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 shadow-sm transition-all flex items-center gap-2">
-                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        class="px-5 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-600/20 active:scale-95 transition-all flex items-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                     Import Excel
                 </button>
                 <button @click="openCreateModal()"
                         type="button"
-                        class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                        class="px-5 py-2.5 rounded-full bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-600/20 active:scale-95 transition-all flex items-center gap-2 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     Tambah Peserta
                 </button>
             </div>
         </div>
 
-        <!-- NOTIFIKASI SYSTEM -->
+        <!-- NOTIFIKASI DINAMIS AJAX (TETAP MUNCUL SAMPAI DI-CLOSE) -->
+        <div x-show="actionMessage.text" x-cloak class="transition-all">
+            <div :class="actionMessage.type === 'success' ? 'bg-emerald-50/90 border-emerald-200 text-emerald-800' : 'bg-rose-50/90 border-rose-200 text-rose-800'"
+                 class="p-4 rounded-2xl border text-xs font-medium flex items-center justify-between shadow-sm animate-fade-in">
+                <div class="flex items-center gap-2.5">
+                    <template x-if="actionMessage.type === 'success'">
+                        <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </template>
+                    <template x-if="actionMessage.type === 'error'">
+                        <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </template>
+                    <span x-text="actionMessage.text"></span>
+                </div>
+                <button @click="actionMessage.text = ''" class="font-bold p-1 hover:opacity-75 transition-opacity">&times;</button>
+            </div>
+        </div>
+
         @if (session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between shadow-sm animate-fade-in">
                 <div class="flex items-center gap-2.5">
@@ -268,14 +300,14 @@
                                                         asal_instansi: '{{ addslashes($peserta->asal_instansi ?? '') }}'
                                                     })"
                                                     type="button"
-                                                    class="p-2 rounded-xl bg-indigo-50 text-indigo-600 hover:bg-indigo-100 hover:text-indigo-800 transition-colors"
+                                                    class="p-2 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white transition-all cursor-pointer"
                                                     title="Edit Data">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                             </button>
 
                                             <button @click="openDeleteModal('{{ $peserta->id }}', '{{ addslashes($peserta->nama_lengkap) }}')"
                                                     type="button"
-                                                    class="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-800 transition-colors"
+                                                    class="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-all cursor-pointer"
                                                     title="Hapus Peserta">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                             </button>
@@ -297,15 +329,50 @@
                     </table>
                 </div>
 
-                <!-- FOOTER TABEL: TEKS INFO + PAGINASI -->
+                <!-- FOOTER TABEL: TEKS INFO + PAGINASI CUSTOM RAPI -->
                 <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                    <div class="text-slate-500 font-medium">
+                    <div class="text-slate-500 font-medium text-center sm:text-left">
                         Menampilkan <span class="font-bold text-slate-800">{{ $pesertas->firstItem() ?? 0 }}</span> - <span class="font-bold text-slate-800">{{ $pesertas->lastItem() ?? 0 }}</span> dari <span class="font-bold text-slate-800">{{ $pesertas->total() }}</span> peserta
                     </div>
 
-                    <div class="pagination-wrapper">
-                        {{ $pesertas->links() }}
-                    </div>
+                    @if ($pesertas->hasPages())
+                        <div class="pagination-wrapper flex items-center justify-center gap-1.5">
+                            {{-- Previous Page Link --}}
+                            @if ($pesertas->onFirstPage())
+                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100 cursor-not-allowed">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                                </span>
+                            @else
+                                <a href="{{ $pesertas->previousPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:text-indigo-600 transition-all shadow-xs">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                                </a>
+                            @endif
+
+                            {{-- Pagination Elements --}}
+                            @foreach ($pesertas->getUrlRange(1, $pesertas->lastPage()) as $page => $url)
+                                @if ($page == $pesertas->currentPage())
+                                    <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white bg-indigo-600 shadow-md shadow-indigo-500/30">
+                                        {{ $page }}
+                                    </span>
+                                @else
+                                    <a href="{{ $url }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition-all">
+                                        {{ $page }}
+                                    </a>
+                                @endif
+                            @endforeach
+
+                            {{-- Next Page Link --}}
+                            @if ($pesertas->hasMorePages())
+                                <a href="{{ $pesertas->nextPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:text-indigo-600 transition-all shadow-xs">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </a>
+                            @else
+                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100 cursor-not-allowed">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </span>
+                            @endif
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -361,8 +428,8 @@
                         </div>
 
                         <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
-                            <button type="button" @click="createModal = false" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
-                            <button type="submit" :disabled="isCreating" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                            <button type="button" @click="createModal = false" class="px-5 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors cursor-pointer">Batal</button>
+                            <button type="submit" :disabled="isCreating" class="px-5 py-2.5 rounded-full bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-600/20 transition-all flex items-center gap-2 cursor-pointer">
                                 <span x-show="!isCreating">Simpan Peserta</span>
                                 <span x-show="isCreating" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -425,8 +492,8 @@
                         </div>
 
                         <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
-                            <button type="button" @click="editModal = false" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
-                            <button type="submit" :disabled="isUpdating" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                            <button type="button" @click="editModal = false" class="px-5 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors cursor-pointer">Batal</button>
+                            <button type="submit" :disabled="isUpdating" class="px-5 py-2.5 rounded-full bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-600/20 transition-all flex items-center gap-2 cursor-pointer">
                                 <span x-show="!isUpdating">Perbarui Data</span>
                                 <span x-show="isUpdating" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -439,7 +506,7 @@
             </div>
         </template>
 
-        <!-- MODAL IMPORT EXCEL (NAMA INPUT DISESUAIKAN: file_excel) -->
+        <!-- MODAL IMPORT EXCEL -->
         <template x-teleport="body">
             <div x-show="importModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
                 <div @click.outside="importModal = false" class="bg-white rounded-3xl w-full max-w-md p-6 space-y-5 shadow-2xl border border-slate-100 my-auto">
@@ -453,9 +520,8 @@
                         @csrf
                         <div>
                             <label class="font-bold text-slate-700 block mb-1.5">Pilih File Excel / CSV (.xlsx, .csv) <span class="text-rose-500">*</span></label>
-                            <!-- FIELD NAME PENTING: file_excel -->
                             <input type="file" name="file_excel" required accept=".xlsx, .xls, .csv"
-                                   class="w-full text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-all cursor-pointer border border-slate-200 rounded-xl">
+                                   class="w-full text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 transition-all cursor-pointer border border-slate-200 rounded-2xl">
                         </div>
 
                         <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-[11px] text-slate-600 space-y-1.5">
@@ -467,8 +533,8 @@
                         </div>
 
                         <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
-                            <button type="button" @click="importModal = false" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
-                            <button type="submit" :disabled="isImporting" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                            <button type="button" @click="importModal = false" class="px-5 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors cursor-pointer">Batal</button>
+                            <button type="submit" :disabled="isImporting" class="px-5 py-2.5 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition-all flex items-center gap-2 cursor-pointer">
                                 <span x-show="!isImporting">Upload & Process</span>
                                 <span x-show="isImporting" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -481,12 +547,12 @@
             </div>
         </template>
 
-        <!-- MODAL KONFIRMASI HAPUS PESERTA (AJAX SUBMIT) -->
+        <!-- MODAL KONFIRMASI HAPUS PESERTA -->
         <template x-teleport="body">
             <div x-show="deleteModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
                 <div @click.outside="deleteModal = false" class="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl border border-slate-100 my-auto text-center">
 
-                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
+                    <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     </div>
 
@@ -498,11 +564,11 @@
                     </div>
 
                     <div class="flex justify-center gap-2.5 pt-2">
-                        <button type="button" @click="deleteModal = false" :disabled="isDeleting" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors text-xs">
+                        <button type="button" @click="deleteModal = false" :disabled="isDeleting" class="px-5 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors text-xs cursor-pointer">
                             Batal
                         </button>
 
-                        <button type="button" @click="submitDelete()" :disabled="isDeleting" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-500/20 transition-all text-xs flex items-center gap-2">
+                        <button type="button" @click="submitDelete()" :disabled="isDeleting" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-600/20 transition-all text-xs flex items-center gap-2 cursor-pointer">
                             <span x-show="!isDeleting">Ya, Hapus Data</span>
                             <span x-show="isDeleting" x-cloak class="flex items-center gap-2">
                                 <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -514,83 +580,6 @@
             </div>
         </template>
     </div>
-
-    <!-- STYLING CSS PAGINASI BULAT CLEAN -->
-    <style>
-        .pagination-wrapper nav > div:first-child,
-        .pagination-wrapper nav p {
-            display: none !important;
-        }
-
-        .pagination-wrapper nav {
-            display: inline-flex !important;
-            align-items: center !important;
-            gap: 0.5rem !important;
-            background: transparent !important;
-            box-shadow: none !important;
-            border: none !important;
-        }
-
-        .pagination-wrapper nav a,
-        .pagination-wrapper nav span {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            text-decoration: none !important;
-        }
-
-        .pagination-wrapper nav a * {
-            pointer-events: none !important;
-        }
-
-        .pagination-wrapper nav a {
-            min-width: 1.85rem !important;
-            height: 1.85rem !important;
-            padding: 0 0.35rem !important;
-            font-size: 0.75rem !important;
-            font-weight: 600 !important;
-            color: #64748b !important;
-            border-radius: 9999px !important;
-            cursor: pointer !important;
-            transition: all 0.2s ease-in-out !important;
-        }
-
-        .pagination-wrapper nav a:hover {
-            color: #4f46e5 !important;
-            background-color: #f1f5f9 !important;
-        }
-
-        .pagination-wrapper nav span[aria-current="page"] span,
-        .pagination-wrapper nav span[aria-current="page"] {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            min-width: 2rem !important;
-            height: 2rem !important;
-            padding: 0 0.4rem !important;
-            border-radius: 9999px !important;
-            background-color: #5850ec !important;
-            color: #ffffff !important;
-            font-weight: 700 !important;
-            font-size: 0.8rem !important;
-            box-shadow: 0 0 12px 2px rgba(88, 80, 236, 0.35) !important;
-        }
-
-        .pagination-wrapper nav span[aria-disabled="true"] span,
-        .pagination-wrapper nav span[aria-disabled="true"] {
-            color: #cbd5e1 !important;
-            font-size: 0.75rem !important;
-            cursor: not-allowed !important;
-        }
-
-        .pagination-wrapper nav svg {
-            width: 0.85rem !important;
-            height: 0.85rem !important;
-        }
-    </style>
 
     <!-- SCRIPT INTERCEPT PAGINASI AJAX -->
     <script>
