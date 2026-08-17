@@ -127,11 +127,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
         // ROUTE TOGGLE RILIS NILAI VIA HASIL CONTROLLER
         Route::patch('/ujian/{id}/toggle-tampilkan-nilai', [AdminHasilController::class, 'toggleTampilkanNilai'])->name('toggle-tampilkan-nilai');
 
-        // Export CSV/Excel & PDF
+        // Export CSV/Excel & PDF (Server-side DomPDF)
         Route::get('/export-excel', [AdminHasilController::class, 'exportExcel'])->name('export-excel');
         Route::get('/export-pdf', [AdminHasilController::class, 'exportPdf'])->name('export-pdf');
 
-        // Detail Hasil Ujian Peserta
+        // Detail Hasil Ujian Peserta (Diposisikan paling bawah agar URL statis di atas tidak tertutup parameter wildcard {hasil})
         Route::get('/{hasil}', [AdminHasilController::class, 'show'])->name('show');
     });
 });

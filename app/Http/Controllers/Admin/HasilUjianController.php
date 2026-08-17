@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\HasilUjian;
 use App\Models\Ujian;
 use Carbon\Carbon;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -131,10 +132,10 @@ class HasilUjianController extends Controller
                 'ujianPeserta.peserta:id,nama_lengkap,nomor_peserta,asal_instansi',
                 'ujianPeserta.ujian:id,passing_grade,tampilkan_nilai'
             ])
-            ->whereHas('ujianPeserta', function ($q) use ($selectedUjianId) {
-                $q->where('ujian_id', $selectedUjianId)
-                  ->where('status', 'submitted');
-            });
+                ->whereHas('ujianPeserta', function ($q) use ($selectedUjianId) {
+                    $q->where('ujian_id', $selectedUjianId)
+                        ->where('status', 'submitted');
+                });
 
             // Filter status Lulus / Tidak Lulus
             if (in_array(strtolower($status), ['lulus', 'tidak_lulus'])) {
@@ -146,8 +147,8 @@ class HasilUjianController extends Controller
                 $escapedSearch = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $search);
                 $query->whereHas('ujianPeserta.peserta', function ($q) use ($escapedSearch) {
                     $q->where('nama_lengkap', 'like', "%{$escapedSearch}%")
-                      ->orWhere('nomor_peserta', 'like', "%{$escapedSearch}%")
-                      ->orWhere('asal_instansi', 'like', "%{$escapedSearch}%");
+                        ->orWhere('nomor_peserta', 'like', "%{$escapedSearch}%")
+                        ->orWhere('asal_instansi', 'like', "%{$escapedSearch}%");
                 });
             }
 
@@ -179,8 +180,8 @@ class HasilUjianController extends Controller
                 $totalPelanggaran = 0;
                 if ($ujianPeserta) {
                     $totalPelanggaran = (int) ($ujianPeserta->fullscreen_exit_count ?? 0)
-                                      + (int) ($ujianPeserta->tab_switch_count ?? 0)
-                                      + (int) ($ujianPeserta->window_blur_count ?? 0);
+                        + (int) ($ujianPeserta->tab_switch_count ?? 0)
+                        + (int) ($ujianPeserta->window_blur_count ?? 0);
                 }
 
                 // Hitung Durasi Akurat
@@ -209,7 +210,7 @@ class HasilUjianController extends Controller
                     'jumlah_salah'      => (int) $item->jumlah_salah,
                     'jumlah_kosong'     => (int) $item->jumlah_kosong,
                     'total_pelanggaran' => $totalPelanggaran,
-                    'detail_pelanggaran'=> [
+                    'detail_pelanggaran' => [
                         'exit_fullscreen' => (int) ($ujianPeserta->fullscreen_exit_count ?? 0),
                         'tab_switch'      => (int) ($ujianPeserta->tab_switch_count ?? 0),
                         'window_blur'     => (int) ($ujianPeserta->window_blur_count ?? 0),
@@ -258,7 +259,7 @@ class HasilUjianController extends Controller
         $riwayatUjianPeserta = HasilUjian::with('ujianPeserta.ujian:id,judul')
             ->whereHas('ujianPeserta', function ($q) use ($pesertaId) {
                 $q->where('peserta_id', $pesertaId)
-                  ->where('status', 'submitted');
+                    ->where('status', 'submitted');
             })
             ->orderByDesc('created_at')
             ->get();
@@ -278,6 +279,33 @@ class HasilUjianController extends Controller
     }
 
     /**
+     * Export / Preview Rekapitulasi Hasil Ujian ke PDF
+     */
+    public function exportPdf(Request $request)
+    {
+        $ujianId = $request->get('ujian_id');
+        $ujian   = Ujian::findOrFail($ujianId);
+
+        $attempts = HasilUjian::with([
+            'ujianPeserta:id,ujian_id,peserta_id,fullscreen_exit_count,tab_switch_count,window_blur_count',
+            'ujianPeserta.peserta:id,nama_lengkap,nomor_peserta,asal_instansi'
+        ])
+            ->whereHas('ujianPeserta', function ($q) use ($ujianId) {
+                $q->where('ujian_id', $ujianId)
+                    ->where('status', 'submitted');
+            })
+            ->orderBy('nilai', 'desc')
+            ->orderBy('durasi_pengerjaan', 'asc')
+            ->get();
+
+        return view('admin.hasil.pdf', [
+            'ujian'    => $ujian,
+            'attempts' => $attempts,
+            'tanggal'  => now()->translatedFormat('d F Y')
+        ]);
+    }
+
+    /**
      * Export Rekapitulasi CSV/Excel
      */
     public function exportExcel(Request $request): StreamedResponse
@@ -292,9 +320,21 @@ class HasilUjianController extends Controller
             fputs($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
-                'Rank', 'Nomor Peserta', 'Nama Peserta', 'Instansi',
-                'Benar', 'Salah', 'Kosong', 'Tab Switch', 'Exit Fullscreen', 'Window Blur', 'Total Pelanggaran',
-                'Durasi Pengerjaan', 'Nilai (%)', 'Passing Grade', 'Status'
+                'Rank',
+                'Nomor Peserta',
+                'Nama Peserta',
+                'Instansi',
+                'Benar',
+                'Salah',
+                'Kosong',
+                'Tab Switch',
+                'Exit Fullscreen',
+                'Window Blur',
+                'Total Pelanggaran',
+                'Durasi Pengerjaan',
+                'Nilai (%)',
+                'Passing Grade',
+                'Status'
             ]);
 
             $rank = 0;
@@ -303,57 +343,57 @@ class HasilUjianController extends Controller
                 'ujianPeserta:id,ujian_id,peserta_id,fullscreen_exit_count,tab_switch_count,window_blur_count,started_at,submitted_at',
                 'ujianPeserta.peserta:id,nama_lengkap,nomor_peserta,asal_instansi'
             ])
-            ->whereHas('ujianPeserta', function ($q) use ($ujianId) {
-                $q->where('ujian_id', $ujianId)
-                  ->where('status', 'submitted');
-            })
-            ->orderBy('nilai', 'desc')
-            ->orderBy('durasi_pengerjaan', 'asc')
-            ->chunk(500, function ($attempts) use ($handle, $ujian, &$rank) {
-                foreach ($attempts as $item) {
-                    $rank++;
-                    $peserta      = $item->ujianPeserta->peserta ?? null;
-                    $ujianPeserta = $item->ujianPeserta ?? null;
+                ->whereHas('ujianPeserta', function ($q) use ($ujianId) {
+                    $q->where('ujian_id', $ujianId)
+                        ->where('status', 'submitted');
+                })
+                ->orderBy('nilai', 'desc')
+                ->orderBy('durasi_pengerjaan', 'asc')
+                ->chunk(500, function ($attempts) use ($handle, $ujian, &$rank) {
+                    foreach ($attempts as $item) {
+                        $rank++;
+                        $peserta      = $item->ujianPeserta->peserta ?? null;
+                        $ujianPeserta = $item->ujianPeserta ?? null;
 
-                    $tabSwitch    = (int) ($ujianPeserta->tab_switch_count ?? 0);
-                    $exitFS       = (int) ($ujianPeserta->fullscreen_exit_count ?? 0);
-                    $windowBlur   = (int) ($ujianPeserta->window_blur_count ?? 0);
-                    $totalPelanggaran = $tabSwitch + $exitFS + $windowBlur;
+                        $tabSwitch    = (int) ($ujianPeserta->tab_switch_count ?? 0);
+                        $exitFS       = (int) ($ujianPeserta->fullscreen_exit_count ?? 0);
+                        $windowBlur   = (int) ($ujianPeserta->window_blur_count ?? 0);
+                        $totalPelanggaran = $tabSwitch + $exitFS + $windowBlur;
 
-                    $waktuMulai = $item->waktu_mulai ?? ($ujianPeserta->started_at ?? null);
-                    $waktuSelesai = $item->waktu_selesai ?? ($ujianPeserta->submitted_at ?? null);
+                        $waktuMulai = $item->waktu_mulai ?? ($ujianPeserta->started_at ?? null);
+                        $waktuSelesai = $item->waktu_selesai ?? ($ujianPeserta->submitted_at ?? null);
 
-                    if ($waktuMulai && $waktuSelesai) {
-                        $start = Carbon::parse($waktuMulai);
-                        $end   = Carbon::parse($waktuSelesai);
-                        $totalDetik = abs((int) $start->diffInSeconds($end));
-                    } else {
-                        $totalDetik = abs((int) ($item->durasi_pengerjaan ?? 0));
+                        if ($waktuMulai && $waktuSelesai) {
+                            $start = Carbon::parse($waktuMulai);
+                            $end   = Carbon::parse($waktuSelesai);
+                            $totalDetik = abs((int) $start->diffInSeconds($end));
+                        } else {
+                            $totalDetik = abs((int) ($item->durasi_pengerjaan ?? 0));
+                        }
+
+                        $menit = floor($totalDetik / 60);
+                        $detik = $totalDetik % 60;
+                        $durasiTxt = "{$menit} mnt {$detik} dtk";
+
+                        fputcsv($handle, [
+                            $rank,
+                            $peserta->nomor_peserta ?? '-',
+                            $peserta->nama_lengkap ?? '-',
+                            $peserta->asal_instansi ?? '-',
+                            $item->jumlah_benar,
+                            $item->jumlah_salah,
+                            $item->jumlah_kosong,
+                            $tabSwitch . 'x',
+                            $exitFS . 'x',
+                            $windowBlur . 'x',
+                            $totalPelanggaran . 'x',
+                            $durasiTxt,
+                            number_format((float) $item->nilai, 2, '.', ''),
+                            $ujian->passing_grade . '%',
+                            strtoupper($item->status ?? 'TIDAK LULUS')
+                        ]);
                     }
-
-                    $menit = floor($totalDetik / 60);
-                    $detik = $totalDetik % 60;
-                    $durasiTxt = "{$menit} mnt {$detik} dtk";
-
-                    fputcsv($handle, [
-                        $rank,
-                        $peserta->nomor_peserta ?? '-',
-                        $peserta->nama_lengkap ?? '-',
-                        $peserta->asal_instansi ?? '-',
-                        $item->jumlah_benar,
-                        $item->jumlah_salah,
-                        $item->jumlah_kosong,
-                        $tabSwitch . 'x',
-                        $exitFS . 'x',
-                        $windowBlur . 'x',
-                        $totalPelanggaran . 'x',
-                        $durasiTxt,
-                        number_format((float) $item->nilai, 2, '.', ''),
-                        $ujian->passing_grade . '%',
-                        strtoupper($item->status ?? 'TIDAK LULUS')
-                    ]);
-                }
-            });
+                });
 
             fclose($handle);
         });
