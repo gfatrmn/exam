@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Peserta;
 
 use App\Http\Controllers\Controller;
 use App\Models\HasilUjian;
+use App\Models\PilihanJawaban;
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
 use App\Services\ExamService;
@@ -36,17 +37,18 @@ class ExamController extends Controller
         /** @var \App\Models\Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
-        // 1. Validasi Gerbang Akses Global Admin
+        // 1. Validasi Gerbang Akses Global Admin (Cached)
         $aksesUjianBuka = (bool) Cache::get('sistem_akses_ujian_buka', true);
         if (!$aksesUjianBuka) {
             return response()->view('peserta.ujian.closed', compact('ujian'), 403);
         }
 
-        // 2. Validasi Ujian Diterbitkan
+        // 2. Validasi Status Terbit Ujian
         if (!$ujian->is_published) {
             abort(403, 'Ujian ini belum diterbitkan oleh administrator.');
         }
 
+        // 3. Atomik Fetch or Create Record Attempt
         $attempt = UjianPeserta::firstOrCreate(
             [
                 'ujian_id'   => $ujian->id,
@@ -76,6 +78,11 @@ class ExamController extends Controller
         /** @var \App\Models\Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
+        $aksesUjianBuka = (bool) Cache::get('sistem_akses_ujian_buka', true);
+        if (!$aksesUjianBuka || !$ujian->is_published) {
+            return redirect()->route('peserta.dashboard')->with('error', 'Akses ujian sedang ditutup.');
+        }
+
         $now = now();
         if ($ujian->waktu_mulai && $now->lessThan($ujian->waktu_mulai)) {
             return redirect()->back()->with('error', 'Waktu pelaksanaan ujian belum dimulai.');
@@ -85,7 +92,7 @@ class ExamController extends Controller
             return redirect()->back()->with('error', 'Waktu akses ujian telah berakhir.');
         }
 
-        // Gunakan Transaction untuk mencegah race-condition saat generate soal
+        // Mencegah Race Condition saat generate random soal
         DB::transaction(function () use ($peserta, $ujian, $request) {
             $this->examService->startExam(
                 $peserta,
@@ -120,7 +127,7 @@ class ExamController extends Controller
             return redirect()->route('peserta.ujian.selesai', $ujian->id);
         }
 
-        // Optimasi Eager Loading: Pilih Kolom yang Dibutuhkan Saja
+        // High-Performance Eager Loading: Ambil Kolom Spesifik Saja
         $ujianSoals = $attempt->ujianSoals()
             ->with([
                 'soal' => function ($q) {
@@ -133,7 +140,7 @@ class ExamController extends Controller
             ->orderBy('urutan_soal', 'asc')
             ->get();
 
-        // Ambil data jawaban & bookmark dalam 1 Query Tunggal
+        // 1 Single Lightweight Query untuk Jawaban & Bookmark
         $answersQuery = DB::table('jawabans')
             ->where('ujian_peserta_id', $attempt->id)
             ->select('soal_id', 'pilihan_jawaban_id', 'is_bookmarked')
@@ -173,11 +180,19 @@ class ExamController extends Controller
             return response()->json(['success' => false, 'message' => 'Waktu ujian telah habis.', 'expired' => true], 403);
         }
 
-        // Validasi Input Lebih Ketat
+        // Keamanan Ketat: Memastikan pilihan_jawaban_id BENAR-BENAR milik soal_id yang dikirim
         $validated = $request->validate([
-            'soal_id'            => 'required|integer|exists:soals,id',
-            'pilihan_jawaban_id' => 'required|integer|exists:pilihan_jawabans,id',
+            'soal_id' => 'required|integer|exists:soals,id',
+            'pilihan_jawaban_id' => 'required|integer',
         ]);
+
+        $isValidPilihan = PilihanJawaban::where('id', $validated['pilihan_jawaban_id'])
+            ->where('soal_id', $validated['soal_id'])
+            ->exists();
+
+        if (!$isValidPilihan) {
+            return response()->json(['success' => false, 'message' => 'Pilihan jawaban tidak valid untuk soal ini.'], 422);
+        }
 
         $this->scoringService->saveAnswer($attempt, $validated['soal_id'], $validated['pilihan_jawaban_id']);
 
@@ -218,7 +233,7 @@ class ExamController extends Controller
     }
 
     /**
-     * API: Logging Event Kecurangan (Tab Switch, Fullscreen Exit, Window Blur)
+     * API: Logging Event Kecurangan
      */
     public function logEvent(Ujian $ujian, Request $request): JsonResponse
     {
@@ -252,7 +267,7 @@ class ExamController extends Controller
         /** @var \App\Models\Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
-        // Gunakan lockForUpdate untuk mencegah ganda submit secara bersamaan
+        // Lock for update mencegah submit ganda serentak
         DB::transaction(function () use ($ujian, $peserta) {
             $attempt = UjianPeserta::where('ujian_id', $ujian->id)
                 ->where('peserta_id', $peserta->id)
@@ -274,6 +289,11 @@ class ExamController extends Controller
     {
         /** @var \App\Models\Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
+
+        // 🛡️ SECURITY GUARD: Wajib Cek Rilis Nilai
+        if (!$ujian->tampilkan_nilai) {
+            abort(403, 'Hasil dan nilai ujian belum dirilis oleh administrator.');
+        }
 
         $attempt = UjianPeserta::where('ujian_id', $ujian->id)
             ->where('peserta_id', $peserta->id)

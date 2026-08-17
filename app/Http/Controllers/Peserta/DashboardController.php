@@ -7,7 +7,6 @@ use App\Models\Ujian;
 use App\Models\UjianPeserta;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -20,13 +19,13 @@ class DashboardController extends Controller
         /** @var \App\Models\Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
-        // 1. Ambil seluruh ujian yang PUBLISHED
-        $publishedUjians = Ujian::with(['kategori'])
+        // 1. Ambil ujian published
+        $publishedUjians = Ujian::select('id', 'waktu_mulai', 'is_published')
             ->where('is_published', true)
             ->orderBy('waktu_mulai', 'desc')
             ->get();
 
-        // 2. Auto-assign peserta ke ujian published yang belum di-assign (Mencegah data kosong)
+        // 2. Auto-assign peserta ke ujian published yang belum terdaftar
         if ($publishedUjians->isNotEmpty()) {
             $assignedUjianIds = UjianPeserta::where('peserta_id', $peserta->id)
                 ->pluck('ujian_id')
@@ -50,10 +49,14 @@ class DashboardController extends Controller
             }
         }
 
-        // 3. Eager load ujian_pesertas khusus untuk peserta ini
-        $ujians = Ujian::with(['kategori', 'ujianPesertas' => function ($query) use ($peserta) {
-                $query->where('peserta_id', $peserta->id);
-            }])
+        // 3. Eager load relasi dengan efisien
+        $ujians = Ujian::with([
+                'kategori:id,nama_kategori',
+                'ujianPesertas' => function ($query) use ($peserta) {
+                    $query->where('peserta_id', $peserta->id)
+                          ->with(['hasilUjian:id,ujian_peserta_id,nilai,status,jumlah_soal,jumlah_benar,waktu_selesai']);
+                }
+            ])
             ->where('is_published', true)
             ->orderBy('waktu_mulai', 'desc')
             ->get()
@@ -74,7 +77,10 @@ class DashboardController extends Controller
         /** @var \App\Models\Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
-        // Pastikan record assignment tersedia
+        if (!$ujian->is_published) {
+            abort(403, 'Ujian ini belum diterbitkan oleh administrator.');
+        }
+
         $attempt = UjianPeserta::firstOrCreate(
             [
                 'ujian_id'   => $ujian->id,
@@ -84,10 +90,6 @@ class DashboardController extends Controller
                 'status' => 'assigned',
             ]
         );
-
-        if (!$ujian->is_published) {
-            abort(403, 'Ujian ini belum diterbitkan oleh administrator.');
-        }
 
         return view('peserta.instructions', compact('peserta', 'ujian', 'attempt'));
     }
