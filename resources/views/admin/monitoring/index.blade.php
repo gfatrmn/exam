@@ -17,7 +17,7 @@
             <div class="space-y-0.5">
                 <h2 class="text-base font-bold text-slate-800 tracking-tight flex items-center gap-2 leading-snug">
                     Real-Time Exam Monitoring
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-100 uppercase">Live Engine</span>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-100 uppercase">Live Engine</span>
                 </h2>
                 <p class="text-xs text-slate-500 leading-normal">Pantau status pengerjaan, koneksi, dan indikator kecurangan peserta secara langsung.</p>
             </div>
@@ -25,7 +25,7 @@
 
         <!-- BLOK KANAN: SELECTOR UJIAN & LIVE BADGE -->
         <div class="flex items-center gap-3 w-full sm:w-auto shrink-0">
-            <select x-model="selectedUjianId" @change="fetchData()" class="w-full sm:w-64 py-2 px-3 text-xs rounded-full border-slate-200/80 font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500/20 bg-slate-50/50">
+            <select x-model="selectedUjianId" @change="onUjianChange()" class="w-full sm:w-64 py-2 px-3 text-xs rounded-full border-slate-200/80 font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500/20 bg-slate-50/50 cursor-pointer">
                 @foreach ($ujians as $uj)
                     <option value="{{ $uj->id }}">{{ $uj->judul }}</option>
                 @endforeach
@@ -54,7 +54,7 @@
             <div class="space-y-0.5 overflow-hidden">
                 <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">Total Peserta</span>
                 <div class="flex items-baseline gap-1.5">
-                    <p class="text-2xl font-black text-slate-800" x-text="summary.total_assigned || summary.total_peserta || 0"></p>
+                    <p class="text-2xl font-black text-slate-800" x-text="summary.total_assigned || 0"></p>
                     <span class="text-xs font-bold text-slate-500 uppercase">Peserta</span>
                 </div>
             </div>
@@ -102,7 +102,7 @@
             <div class="space-y-0.5 overflow-hidden">
                 <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">Belum Login</span>
                 <div class="flex items-baseline gap-1.5">
-                    <p class="text-2xl font-black text-slate-600" x-text="summary.assigned || summary.belum_login || 0"></p>
+                    <p class="text-2xl font-black text-slate-600" x-text="summary.assigned || 0"></p>
                     <span class="text-xs font-bold text-slate-500 uppercase">Peserta</span>
                 </div>
             </div>
@@ -134,7 +134,7 @@
             <div class="space-y-0.5 overflow-hidden">
                 <span class="text-[10px] font-bold text-rose-600 uppercase tracking-wider block truncate">Indikasi Curang</span>
                 <div class="flex items-baseline gap-1.5">
-                    <p class="text-2xl font-black text-rose-600" x-text="summary.high_violation || summary.indikasi_curang || 0"></p>
+                    <p class="text-2xl font-black text-rose-600" x-text="summary.high_violation || 0"></p>
                     <span class="text-xs font-bold text-rose-700 uppercase">Peserta</span>
                 </div>
             </div>
@@ -152,7 +152,7 @@
                     </svg>
                     Daftar Aktivitas Peserta
                 </h3>
-                <p class="text-[11px] text-slate-400 mt-0.5">Urutan otomatis diperbarui berdasarkan aktivitas terkini</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Real-time polling engine terhubung secara otomatis</p>
             </div>
             <span class="text-[11px] font-semibold text-slate-400 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">Interval Polling: 5s</span>
         </div>
@@ -200,13 +200,9 @@
                                 <span class="text-[10px] text-slate-500 font-semibold mt-1 block" x-text="item.jumlah_dijawab + ' / ' + item.total_soal + ' Soal (' + item.progress_percent + '%)'"></span>
                             </td>
 
-                            <!-- Fullscreen Exit -->
+                            <!-- Violations -->
                             <td class="py-3.5 px-4 text-center font-bold text-xs" :class="item.fullscreen_exit_count > 0 ? 'text-rose-600' : 'text-slate-300'" x-text="item.fullscreen_exit_count"></td>
-
-                            <!-- Tab Switch -->
                             <td class="py-3.5 px-4 text-center font-bold text-xs" :class="item.tab_switch_count > 0 ? 'text-rose-600' : 'text-slate-300'" x-text="item.tab_switch_count"></td>
-
-                            <!-- Window Blur -->
                             <td class="py-3.5 px-4 text-center font-bold text-xs" :class="item.window_blur_count > 0 ? 'text-rose-600' : 'text-slate-300'" x-text="item.window_blur_count"></td>
 
                             <!-- Last Activity -->
@@ -220,19 +216,20 @@
                             <!-- Aksi Admin -->
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <div class="flex items-center justify-center gap-1.5">
-                                    <button @click="openExtModal(item)" type="button" class="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-600 font-bold hover:bg-indigo-100 transition-colors" title="+ Waktu">
+                                    <button @click="openExtModal(item)" type="button" class="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-600 font-bold hover:bg-indigo-600 hover:text-white transition-all cursor-pointer" title="+ Waktu">
                                         + Waktu
                                     </button>
-                                    <button @click="openResetModal(item)" type="button" class="px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 font-bold hover:bg-rose-100 transition-colors" title="Reset Attempt">
+                                    <button @click="openResetModal(item)" type="button" class="px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 font-bold hover:bg-rose-600 hover:text-white transition-all cursor-pointer" title="Reset Attempt">
                                         Reset
                                     </button>
                                 </div>
                             </td>
                         </tr>
                     </template>
+
                     <template x-if="participants.length === 0">
                         <tr>
-                            <td colspan="8" class="py-12 text-center text-slate-400">Belum ada aktivitas peserta untuk ujian ini.</td>
+                            <td colspan="8" class="py-12 text-center text-slate-400">Belum ada peserta terdaftar untuk ujian ini.</td>
                         </tr>
                     </template>
                 </tbody>
@@ -255,8 +252,8 @@
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="resetModal = false" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-xs">Batal</button>
-                    <button type="button" @click="submitReset()" :disabled="!resetAlasan.trim()" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-bold text-xs shadow-md shadow-rose-500/20 disabled:opacity-50">Proses Reset</button>
+                    <button type="button" @click="resetModal = false" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-xs cursor-pointer">Batal</button>
+                    <button type="button" @click="submitReset()" :disabled="!resetAlasan.trim()" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-bold text-xs shadow-md shadow-rose-500/20 disabled:opacity-50 cursor-pointer">Proses Reset</button>
                 </div>
             </div>
         </div>
@@ -275,8 +272,8 @@
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="extModal = false" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-xs">Batal</button>
-                    <button type="button" @click="submitExt()" class="px-5 py-2.5 rounded-full bg-indigo-600 text-white font-bold text-xs shadow-md shadow-indigo-500/20">Tambah Waktu</button>
+                    <button type="button" @click="extModal = false" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-xs cursor-pointer">Batal</button>
+                    <button type="button" @click="submitExt()" class="px-5 py-2.5 rounded-full bg-indigo-600 text-white font-bold text-xs shadow-md shadow-indigo-500/20 cursor-pointer">Tambah Waktu</button>
                 </div>
             </div>
         </div>
@@ -289,7 +286,15 @@
         return {
             selectedUjianId: '{{ $selectedUjianId }}',
             participants: [],
-            summary: {},
+            summary: {
+                total_assigned: 0,
+                in_progress: 0,
+                submitted: 0,
+                assigned: 0,
+                expired: 0,
+                cancelled: 0,
+                high_violation: 0
+            },
             lastUpdated: '',
             pollingInterval: null,
 
@@ -300,12 +305,20 @@
             extMenit: 15,
 
             initMonitoring() {
-                if (this.selectedUjianId) {
+                this.fetchData();
+                this.startPolling();
+            },
+
+            startPolling() {
+                if (this.pollingInterval) clearInterval(this.pollingInterval);
+                this.pollingInterval = setInterval(() => {
                     this.fetchData();
-                    this.pollingInterval = setInterval(() => {
-                        this.fetchData();
-                    }, 5000);
-                }
+                }, 5000);
+            },
+
+            onUjianChange() {
+                this.fetchData();
+                this.startPolling();
             },
 
             async fetchData() {
@@ -313,13 +326,17 @@
 
                 try {
                     let res = await fetch(`{{ route("admin.monitoring.data") }}?ujian_id=${this.selectedUjianId}`, {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
+                        }
                     });
+
                     if (res.ok) {
                         let json = await res.json();
-                        this.participants = json.data;
-                        this.summary = json.summary;
-                        this.lastUpdated = json.time;
+                        this.participants = json.data || [];
+                        this.summary = json.summary || this.summary;
+                        this.lastUpdated = json.time || '';
                     }
                 } catch (e) {
                     console.error('Polling error:', e);
@@ -334,11 +351,13 @@
 
             async submitReset() {
                 try {
+                    let token = document.querySelector('meta[name="csrf-token"]')?.content;
                     let res = await fetch(`{{ url("admin/monitoring/attempt") }}/${this.targetItem.attempt_id}/reset`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                            'X-CSRF-TOKEN': token,
+                            'X-Requested-With': 'XMLHttpRequest'
                         },
                         body: JSON.stringify({ alasan: this.resetAlasan })
                     });
@@ -361,11 +380,13 @@
 
             async submitExt() {
                 try {
+                    let token = document.querySelector('meta[name="csrf-token"]')?.content;
                     let res = await fetch(`{{ url("admin/monitoring/attempt") }}/${this.targetItem.attempt_id}/extend-time`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                            'X-CSRF-TOKEN': token,
+                            'X-Requested-With': 'XMLHttpRequest'
                         },
                         body: JSON.stringify({ tambahan_menit: this.extMenit })
                     });

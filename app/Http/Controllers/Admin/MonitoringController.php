@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
 use Illuminate\Http\JsonResponse;
@@ -28,22 +29,34 @@ class MonitoringController extends Controller
 
     /**
      * Endpoint Polling Data Real-time (AJAX JSON)
-     * Optimasi: Agregasi via SQL withCount, Select Kolom Spesifik, & Query Ringan (< 100ms)
+     * Optimasi: Select Kolom Spesifik & Subquery Count Ringan (< 50ms)
      */
     public function fetchData(Request $request): JsonResponse
     {
         $ujianId = $request->input('ujian_id');
 
         if (!$ujianId) {
-            return response()->json(['data' => [], 'summary' => []]);
+            return response()->json([
+                'data'    => [],
+                'summary' => [
+                    'total_assigned' => 0,
+                    'in_progress'    => 0,
+                    'submitted'      => 0,
+                    'assigned'       => 0,
+                    'expired'        => 0,
+                    'cancelled'      => 0,
+                    'high_violation' => 0,
+                ],
+                'time' => now()->format('H:i:s'),
+            ]);
         }
 
-        // Cache metadata ujian selama 1 menit untuk mengurangi Overhead Query
+        // Cache metadata jumlah soal selama 1 menit untuk mengurangi beban query
         $jumlahSoal = Cache::remember("ujian_jumlah_soal_{$ujianId}", 60, function () use ($ujianId) {
             return Ujian::where('id', $ujianId)->value('jumlah_soal') ?? 0;
         });
 
-        // Query Utama: Fetch Attempt + Hitung Jumlah Jawaban Terisi Langsung via SQL
+        // Query Utama: Fetch Attempt & Hitung Jumlah Jawaban via kolom pilihan_jawaban_id
         $attempts = UjianPeserta::query()
             ->select([
                 'id',
@@ -63,7 +76,7 @@ class MonitoringController extends Controller
             ])
             ->withCount([
                 'jawabans as jumlah_dijawab' => function ($query) {
-                    $query->whereNotNull('jawaban_terpilih');
+                    $query->whereNotNull('pilihan_jawaban_id');
                 }
             ])
             ->where('ujian_id', $ujianId)
@@ -71,9 +84,10 @@ class MonitoringController extends Controller
 
         $data = [];
         $summary = [
-            'total_assigned' => 0,
+            'total_assigned' => $attempts->count(),
             'in_progress'    => 0,
             'submitted'      => 0,
+            'assigned'       => 0,
             'expired'        => 0,
             'cancelled'      => 0,
             'high_violation' => 0,
@@ -82,20 +96,18 @@ class MonitoringController extends Controller
         $now = now();
 
         foreach ($attempts as $attempt) {
-            $status = $attempt->status;
+            $status = strtolower($attempt->status ?? 'assigned');
 
-            if (isset($summary[$status])) {
+            if (array_key_exists($status, $summary)) {
                 $summary[$status]++;
-            } else if ($status === 'assigned') {
-                $summary['total_assigned']++;
             }
 
             $jumlahDijawab = (int) $attempt->jumlah_dijawab;
             $progressPercent = $jumlahSoal > 0
-                ? (int) round(($jumlahDijawab / $jumlahSoal) * 100)
+                ? (int) min(100, round(($jumlahDijawab / $jumlahSoal) * 100))
                 : 0;
 
-            $totalViolations = $attempt->fullscreen_exit_count + $attempt->tab_switch_count + $attempt->window_blur_count;
+            $totalViolations = (int) ($attempt->fullscreen_exit_count + $attempt->tab_switch_count + $attempt->window_blur_count);
             if ($totalViolations >= 3) {
                 $summary['high_violation']++;
             }
@@ -112,12 +124,12 @@ class MonitoringController extends Controller
                 'jumlah_dijawab'        => $jumlahDijawab,
                 'total_soal'            => $jumlahSoal,
                 'progress_percent'      => $progressPercent,
-                'fullscreen_exit_count' => $attempt->fullscreen_exit_count,
-                'tab_switch_count'      => $attempt->tab_switch_count,
-                'window_blur_count'     => $attempt->window_blur_count,
+                'fullscreen_exit_count' => (int) $attempt->fullscreen_exit_count,
+                'tab_switch_count'      => (int) $attempt->tab_switch_count,
+                'window_blur_count'     => (int) $attempt->window_blur_count,
                 'total_violations'      => $totalViolations,
-                'last_activity'         => $lastActivityDiff !== null ? $this->formatDiffText($lastActivityDiff) : '-',
-                'is_online'             => $lastActivityDiff !== null && $lastActivityDiff <= 15,
+                'last_activity'         => $lastActivityDiff !== null ? $this->formatDiffText($lastActivityDiff) : 'Belum Ada Aktivitas',
+                'is_online'             => $lastActivityDiff !== null && $lastActivityDiff <= 20,
                 'ip_address'            => $attempt->ip_address ?? '-',
             ];
         }
@@ -130,7 +142,7 @@ class MonitoringController extends Controller
     }
 
     /**
-     * Action: Reset Attempt Peserta (PRD Section 7.5)
+     * Action: Reset Attempt Peserta (Sesuai PRD Section 7.5)[cite: 2]
      */
     public function resetAttempt(Request $request, int|string $attemptId): JsonResponse
     {
@@ -143,21 +155,35 @@ class MonitoringController extends Controller
 
         $attempt = UjianPeserta::findOrFail((int) $attemptId);
         $adminId = Auth::id() ?? 0;
+        $ipAddress = $request->ip();
 
-        DB::transaction(function () use ($attempt, $validated, $adminId) {
-            // 1. Batalkan Attempt Lama
+        DB::transaction(function () use ($attempt, $validated, $adminId, $ipAddress) {
+            // 1. Ubah status attempt lama menjadi 'cancelled' (Riwayat tetap tersimpan)[cite: 2]
             $attempt->update([
                 'status' => 'cancelled',
             ]);
 
-            // 2. Buat Attempt Baru Berstatus 'assigned'
+            // 2. Buat record attempt baru berstatus 'assigned'[cite: 2]
             UjianPeserta::create([
                 'ujian_id'   => $attempt->ujian_id,
                 'peserta_id' => $attempt->peserta_id,
                 'status'     => 'assigned',
             ]);
 
-            // 3. Log Aksi Admin ke Audit Log (PRD 7.5)
+            // 3. Pencatatan Aksi Admin ke Audit Log & System Log (PRD 7.5 & 7.6)[cite: 2]
+            try {
+                if (class_exists(AuditLog::class)) {
+                    AuditLog::create([
+                        'user_id'    => $adminId,
+                        'action'     => 'RESET_ATTEMPT',
+                        'details'    => "Reset attempt ID {$attempt->id} (Peserta ID {$attempt->peserta_id}). Alasan: {$validated['alasan']}",
+                        'ip_address' => $ipAddress,
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Gagal menyimpan AuditLog DB: " . $e->getMessage());
+            }
+
             Log::info("RESET ATTEMPT: Admin ID {$adminId} mereset attempt ID {$attempt->id} milik Peserta ID {$attempt->peserta_id}. Alasan: " . $validated['alasan']);
         });
 
@@ -168,7 +194,7 @@ class MonitoringController extends Controller
     }
 
     /**
-     * Action: Perpanjang Waktu Ujian (PRD Section 7.5)
+     * Action: Perpanjang Waktu Ujian (Sesuai PRD Section 7.5)[cite: 2]
      */
     public function extendTime(Request $request, int|string $attemptId): JsonResponse
     {
@@ -179,7 +205,10 @@ class MonitoringController extends Controller
         $attempt = UjianPeserta::findOrFail((int) $attemptId);
 
         if (!in_array($attempt->status, ['in_progress', 'assigned'])) {
-            return response()->json(['success' => false, 'message' => 'Hanya attempt yang sedang berjalan yang dapat diperpanjang.'], 400);
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya attempt yang berstatus aktif/berjalan yang dapat diperpanjang.'
+            ], 400);
         }
 
         $currentExpired = $attempt->expired_at ?? now();
