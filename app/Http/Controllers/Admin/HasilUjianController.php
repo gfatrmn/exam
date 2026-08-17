@@ -7,6 +7,7 @@ use App\Models\HasilUjian;
 use App\Models\Ujian;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -17,7 +18,7 @@ class HasilUjianController extends Controller
      */
     public function index(Request $request)
     {
-        $ujians = Ujian::select('id', 'judul', 'passing_grade')
+        $ujians = Ujian::select('id', 'judul', 'passing_grade', 'tampilkan_nilai')
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -28,7 +29,38 @@ class HasilUjianController extends Controller
             return $this->getRealtimeData($selectedUjianId, $search);
         }
 
-        return view('admin.hasil.index', compact('ujians', 'selectedUjianId'));
+        $currentUjian = $ujians->firstWhere('id', $selectedUjianId);
+
+        return view('admin.hasil.index', compact('ujians', 'selectedUjianId', 'currentUjian'));
+    }
+
+    /**
+     * Toggle Rilis Nilai Ujian ke Peserta
+     */
+    public function toggleTampilkanNilai(int|string $id): JsonResponse
+    {
+        try {
+            $ujian = Ujian::findOrFail((int) $id);
+
+            $newStatus = !$ujian->tampilkan_nilai;
+            $ujian->tampilkan_nilai = $newStatus;
+            $ujian->save();
+
+            $statusText = $newStatus ? 'dirilis ke peserta' : 'disembunyikan (terkunci)';
+
+            return response()->json([
+                'success'         => true,
+                'tampilkan_nilai' => (bool) $newStatus,
+                'message'         => "Nilai ujian '{$ujian->judul}' berhasil {$statusText}.",
+            ]);
+        } catch (\Throwable $e) {
+            Log::error("ERROR TOGGLE RILIS NILAI: " . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal mengubah status rilis nilai: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
@@ -38,17 +70,21 @@ class HasilUjianController extends Controller
     {
         if (!$selectedUjianId) {
             return response()->json([
-                'data' => [],
+                'data'          => [],
                 'total_peserta' => 0,
-                'total_lulus' => 0,
-                'rata_rata' => '0.0',
-                'pagination' => ''
+                'total_lulus'   => 0,
+                'rata_rata'     => '0.0',
+                'passing_grade' => 70,
+                'is_published'  => false,
+                'pagination'    => ''
             ]);
         }
 
+        $currentUjian = Ujian::select('id', 'passing_grade', 'tampilkan_nilai')->find($selectedUjianId);
+
         $query = HasilUjian::with([
             'ujianPeserta.peserta:id,nama_lengkap,nomor_peserta,asal_instansi',
-            'ujianPeserta.ujian:id,passing_grade'
+            'ujianPeserta.ujian:id,passing_grade,tampilkan_nilai'
         ])
         ->whereHas('ujianPeserta', function ($q) use ($selectedUjianId) {
             $q->where('ujian_id', $selectedUjianId)
@@ -70,8 +106,8 @@ class HasilUjianController extends Controller
             AVG(nilai) as rata_rata
         ")->first();
 
-        $totalPeserta = (int) ($stats->total_peserta ?? 0);
-        $totalLulus = (int) ($stats->total_lulus ?? 0);
+        $totalPeserta  = (int) ($stats->total_peserta ?? 0);
+        $totalLulus    = (int) ($stats->total_lulus ?? 0);
         $rataRataNilai = number_format((float) ($stats->rata_rata ?? 0), 1, '.', '');
 
         $hasil = $query->orderBy('nilai', 'desc')
@@ -79,55 +115,56 @@ class HasilUjianController extends Controller
             ->paginate(15);
 
         $currentPage = $hasil->currentPage();
-        $perPage = $hasil->perPage();
+        $perPage     = $hasil->perPage();
 
         $formattedData = collect($hasil->items())->map(function ($item, $index) use ($currentPage, $perPage) {
             $peserta = $item->ujianPeserta->peserta ?? null;
-
-            $rank = (($currentPage - 1) * $perPage) + $index + 1;
+            $rank    = (($currentPage - 1) * $perPage) + $index + 1;
             $isLulus = strtolower($item->status ?? '') === 'lulus';
 
             return [
-                'rank' => $rank,
-                'nama' => e($peserta->nama_lengkap ?? 'Peserta'),
-                'nomor' => e($peserta->nomor_peserta ?? '-'),
-                'instansi' => e($peserta->asal_instansi ?? 'Umum'),
-                'jumlah_benar' => (int) $item->jumlah_benar,
-                'jumlah_salah' => (int) $item->jumlah_salah,
+                'id'            => $item->id,
+                'rank'          => $rank,
+                'nama'          => e($peserta->nama_lengkap ?? 'Peserta'),
+                'nomor'         => e($peserta->nomor_peserta ?? '-'),
+                'instansi'      => e($peserta->asal_instansi ?? 'Umum'),
+                'jumlah_benar'  => (int) $item->jumlah_benar,
+                'jumlah_salah'  => (int) $item->jumlah_salah,
                 'jumlah_kosong' => (int) $item->jumlah_kosong,
-                'total_bobot' => number_format((float) $item->total_bobot, 0),
-                'nilai' => number_format((float) $item->nilai, 1, '.', ''),
-                'status' => strtolower($item->status ?? 'tidak_lulus'),
-                'is_lulus' => $isLulus,
-                'detail_url' => route('admin.hasil.show', $item->id)
+                'total_bobot'   => number_format((float) $item->total_bobot, 0),
+                'nilai'         => number_format((float) $item->nilai, 1, '.', ''),
+                'status'        => strtolower($item->status ?? 'tidak_lulus'),
+                'is_lulus'      => $isLulus,
+                'durasi'        => $item->durasi_pengerjaan ? $item->durasi_pengerjaan . ' mnt' : '-',
+                'detail_url'    => route('admin.hasil.show', $item->id)
             ];
         });
 
         return response()->json([
-            'data' => $formattedData,
+            'data'          => $formattedData,
             'total_peserta' => $totalPeserta,
-            'total_lulus' => $totalLulus,
-            'rata_rata' => $rataRataNilai,
-            'pagination' => (string) $hasil->links()
+            'total_lulus'   => $totalLulus,
+            'rata_rata'     => $rataRataNilai,
+            'passing_grade' => number_format((float) ($currentUjian->passing_grade ?? 70), 0),
+            'is_published'  => (bool) ($currentUjian->tampilkan_nilai ?? false),
+            'pagination'    => (string) $hasil->links()
         ]);
     }
 
     /**
-     * Detail Lembar Jawaban Peserta + Dukungan Multi-Ujian Peserta
+     * Detail Lembar Jawaban Peserta
      */
     public function show(int|string $id, Request $request)
     {
-        // 1. Ambil Attempt Pilihan Utama
         $attempt = HasilUjian::with([
             'ujianPeserta.peserta',
-            'ujianPeserta.ujian:id,judul,passing_grade,durasi_menit',
+            'ujianPeserta.ujian:id,judul,passing_grade,durasi_menit,tampilkan_nilai',
             'ujianPeserta.jawabans.soal.pilihanJawabans',
             'ujianPeserta.jawabans.pilihanJawaban'
         ])->findOrFail($id);
 
         $pesertaId = $attempt->ujianPeserta->peserta_id;
 
-        // 2. Ambil Semua Riwayat Pengerjaan Ujian Peserta Ini (High-Performance Query)
         $riwayatUjianPeserta = HasilUjian::with('ujianPeserta.ujian:id,judul')
             ->whereHas('ujianPeserta', function ($q) use ($pesertaId) {
                 $q->where('peserta_id', $pesertaId)
@@ -136,13 +173,12 @@ class HasilUjianController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        // 3. Opsi Switch Ujian Terpilih
         $targetHasilId = $request->get('hasil_id', $attempt->id);
 
         if ($targetHasilId != $attempt->id) {
             $attempt = HasilUjian::with([
                 'ujianPeserta.peserta',
-                'ujianPeserta.ujian:id,judul,passing_grade,durasi_menit',
+                'ujianPeserta.ujian:id,judul,passing_grade,durasi_menit,tampilkan_nilai',
                 'ujianPeserta.jawabans.soal.pilihanJawabans',
                 'ujianPeserta.jawabans.pilihanJawaban'
             ])->findOrFail($targetHasilId);
@@ -157,7 +193,7 @@ class HasilUjianController extends Controller
     public function exportExcel(Request $request): StreamedResponse
     {
         $ujianId = $request->get('ujian_id');
-        $ujian = Ujian::findOrFail($ujianId);
+        $ujian   = Ujian::findOrFail($ujianId);
 
         $filename = "Hasil_Ujian_" . Str::slug($ujian->judul) . "_" . date('Ymd_His') . ".csv";
 

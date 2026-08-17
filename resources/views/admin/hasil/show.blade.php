@@ -15,18 +15,16 @@
 
     <!-- HEADER & ACTION BAR -->
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <!-- NAVIGASI KEMBALI -->
         <a href="{{ route('admin.hasil.index', ['ujian_id' => $ujian->id ?? '']) }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-indigo-600 transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             Kembali ke Rekapitulasi Hasil
         </a>
 
-        <!-- FILTER MULTI-UJIAN PESERTA -->
         @if(isset($riwayatUjianPeserta) && $riwayatUjianPeserta->count() > 1)
             <div class="flex items-center gap-2 w-full sm:w-auto">
                 <span class="text-slate-500 font-semibold text-[11px] shrink-0">Pilih Modul Ujian:</span>
                 <form method="GET" action="{{ route('admin.hasil.show', $attempt->id) }}" class="w-full sm:w-64">
-                    <select name="hasil_id" onchange="this.form.submit()" class="w-full py-1.5 px-3 rounded-xl border-slate-200 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs">
+                    <select name="hasil_id" onchange="this.form.submit()" class="w-full py-1.5 px-3 rounded-xl border-slate-200 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500/20 shadow-2xs">
                         @foreach ($riwayatUjianPeserta as $riwayat)
                             <option value="{{ $riwayat->id }}" {{ $riwayat->id == $attempt->id ? 'selected' : '' }}>
                                 {{ $riwayat->ujianPeserta->ujian->judul ?? 'Ujian' }} (Nilai: {{ number_format($riwayat->nilai, 1) }})
@@ -58,11 +56,11 @@
                 <span class="text-xl font-black text-indigo-600">{{ number_format($attempt->nilai ?? 0, 1) }}%</span>
                 @if (strtolower($attempt->status ?? '') === 'lulus')
                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        LULUS
+                        ✓ LULUS
                     </span>
                 @else
                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">
-                        TIDAK LULUS
+                        ✕ TIDAK LULUS
                     </span>
                 @endif
             </div>

@@ -50,7 +50,7 @@ Route::prefix('peserta')->name('peserta.')->middleware(['auth:peserta'])->group(
         // Halaman Selesai Ujian & Ringkasan Nilai (Selalu bisa dibuka)
         Route::get('/{ujian}/selesai', [PesertaExamController::class, 'selesai'])->name('selesai');
 
-        // ROUTE PROTESI GERBANG AKSES UJIAN GLOBAL
+        // ROUTE PROTEKSI GERBANG AKSES UJIAN GLOBAL
         Route::middleware(['exam.access'])->group(function () {
             // Instruksi & Konfirmasi Ujian
             Route::get('/{ujian}/welcome', [PesertaExamController::class, 'welcome'])->name('welcome');
@@ -104,6 +104,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
 
     // Manajemen Ujian
     Route::patch('/ujian/{ujian}/toggle-publish', [AdminUjianController::class, 'togglePublish'])->name('ujian.toggle-publish');
+    // ROUTE BARU: Toggle Rilis/Tampilkan Nilai ke Peserta
+    Route::patch('/ujian/{ujian}/toggle-tampilkan-nilai', [AdminUjianController::class, 'toggleTampilkanNilai'])->name('ujian.toggle-tampilkan-nilai');
     Route::resource('/ujian', AdminUjianController::class);
 
     // Monitoring Real-time Ujian
@@ -118,7 +120,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
     Route::prefix('hasil')->name('hasil.')->group(function () {
         Route::get('/', [AdminHasilController::class, 'index'])->name('index');
 
-        // Export CSV/Excel & PDF (Tanpa parameter URL wajib karena menggunakan query string ?ujian_id=)
+        // ROUTE TOGGLE RILIS NILAI VIA HASIL CONTROLLER
+        Route::patch('/ujian/{id}/toggle-tampilkan-nilai', [AdminHasilController::class, 'toggleTampilkanNilai'])->name('toggle-tampilkan-nilai');
+
+        // Export CSV/Excel & PDF
         Route::get('/export-excel', [AdminHasilController::class, 'exportExcel'])->name('export-excel');
         Route::get('/export-pdf', [AdminHasilController::class, 'exportPdf'])->name('export-pdf');
 
