@@ -100,11 +100,11 @@
             @forelse ($ujians as $ujian)
                 @php
                     $now = now();
-                    $waktuMulai = \Carbon\Carbon::parse($ujian->waktu_mulai);
-                    $waktuSelesai = \Carbon\Carbon::parse($ujian->waktu_selesai);
+                    $waktuMulai = $ujian->waktu_mulai ? \Carbon\Carbon::parse($ujian->waktu_mulai) : null;
+                    $waktuSelesai = $ujian->waktu_selesai ? \Carbon\Carbon::parse($ujian->waktu_selesai) : null;
 
-                    $isBelumMulai = $now->lessThan($waktuMulai);
-                    $isSudahSelesai = $now->greaterThan($waktuSelesai);
+                    $isBelumMulai = $waktuMulai && $now->lessThan($waktuMulai);
+                    $isSudahSelesai = $waktuSelesai && $now->greaterThan($waktuSelesai);
 
                     $attempt = $ujian->attempts->first();
                     $statusAttempt = $attempt->status ?? 'assigned';
@@ -112,9 +112,8 @@
                     $isNilaiRilis = (bool) ($ujian->tampilkan_nilai ?? false);
                     $hasilUjian = optional($attempt->hasilUjian);
 
-                    // PENENTUAN WAKTU SUBMIT (SUBMITTED AT / WAKTU SELESAI)
+                    // Penentuan Teks Waktu Submit
                     $waktuSubmitRaw = $attempt->submitted_at ?? $hasilUjian->waktu_selesai;
-
                     if ($waktuSubmitRaw) {
                         $waktuSubmit = \Carbon\Carbon::parse($waktuSubmitRaw);
                         $teksWaktuSubmit = $waktuSubmit->format('H:i, d M Y');
@@ -191,7 +190,7 @@
                             </p>
                         </div>
 
-                        <!-- KETERANGAN WAKTU PENGERJAAN BERDASARKAN WAKTU SUBMIT -->
+                        <!-- METADATA CARD RINGKAS -->
                         @if ($statusAttempt === 'submitted')
                             <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2.5">
                                 <div class="flex items-center justify-between text-xs">
