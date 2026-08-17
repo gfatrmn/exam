@@ -104,7 +104,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
 
     // Manajemen Ujian
     Route::patch('/ujian/{ujian}/toggle-publish', [AdminUjianController::class, 'togglePublish'])->name('ujian.toggle-publish');
-    // ROUTE BARU: Toggle Rilis/Tampilkan Nilai ke Peserta
+    // Toggle Rilis/Tampilkan Nilai ke Peserta
     Route::patch('/ujian/{ujian}/toggle-tampilkan-nilai', [AdminUjianController::class, 'toggleTampilkanNilai'])->name('ujian.toggle-tampilkan-nilai');
     Route::resource('/ujian', AdminUjianController::class);
 
@@ -119,6 +119,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
     // Hasil, Ranking, & Export
     Route::prefix('hasil')->name('hasil.')->group(function () {
         Route::get('/', [AdminHasilController::class, 'index'])->name('index');
+
+        // ROUTE AKSI MASSAL KELULUSAN
+        Route::post('/bulk-update-status', [AdminHasilController::class, 'bulkUpdateStatus'])->name('bulk-update-status');
+        Route::post('/auto-pass-quota', [AdminHasilController::class, 'autoPassByQuota'])->name('auto-pass-quota');
 
         // ROUTE TOGGLE RILIS NILAI VIA HASIL CONTROLLER
         Route::patch('/ujian/{id}/toggle-tampilkan-nilai', [AdminHasilController::class, 'toggleTampilkanNilai'])->name('toggle-tampilkan-nilai');

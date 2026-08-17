@@ -43,7 +43,7 @@
 
             <button type="button" onclick="window.print()"
                class="px-4 py-2.5 rounded-full bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 shadow-xs transition-all flex items-center gap-2 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 01-2-2H9a2 2 0 01-2 2v4h10z"/></svg>
                 Cetak Laporan
             </button>
         </div>
@@ -91,25 +91,81 @@
         </div>
     </div>
 
+    <!-- FLOATING BULK ACTION TOOLBAR (DENGAN ANIMASI SPINNER RESPONTIF) -->
+    <div x-show="selectedIds.length > 0"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0 translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 translate-y-2"
+         x-cloak
+         class="bg-white rounded-2xl p-3.5 px-5 shadow-lg border border-indigo-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+            <span class="bg-indigo-50 text-indigo-700 border border-indigo-200 font-extrabold text-xs px-3 py-1 rounded-full flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+                <span x-text="selectedIds.length + ' Peserta Terpilih'"></span>
+            </span>
+            <p class="text-xs text-slate-500 font-medium hidden md:block">Pilih status kelulusan untuk peserta tercentang:</p>
+        </div>
+
+        <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+            <!-- BUTTON SET LULUS WITH SPINNER -->
+            <button @click="bulkUpdateStatus('lulus')" type="button" :disabled="isSubmittingBulk"
+                    class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50">
+                <svg x-show="!isSubmittingBulk || activeBulkTarget !== 'lulus'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                <svg x-show="isSubmittingBulk && activeBulkTarget === 'lulus'" x-cloak class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                <span x-text="(isSubmittingBulk && activeBulkTarget === 'lulus') ? 'Memproses...' : 'Set LULUS'"></span>
+            </button>
+
+            <!-- BUTTON SET TIDAK LULUS WITH SPINNER -->
+            <button @click="bulkUpdateStatus('tidak_lulus')" type="button" :disabled="isSubmittingBulk"
+                    class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-all flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50">
+                <svg x-show="!isSubmittingBulk || activeBulkTarget !== 'tidak_lulus'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                <svg x-show="isSubmittingBulk && activeBulkTarget === 'tidak_lulus'" x-cloak class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                <span x-text="(isSubmittingBulk && activeBulkTarget === 'tidak_lulus') ? 'Memproses...' : 'Set TIDAK LULUS'"></span>
+            </button>
+
+            <div class="h-4 w-px bg-slate-200 mx-1"></div>
+
+            <button @click="selectedIds = []" type="button" :disabled="isSubmittingBulk" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 transition-colors disabled:opacity-50">
+                Batal
+            </button>
+        </div>
+    </div>
+
     <!-- TABEL HASIL PESERTA -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden text-xs">
         <div class="p-4 border-b border-slate-100 bg-white flex flex-col sm:flex-row items-center justify-between gap-3">
-            <span class="font-bold text-slate-800 text-sm">Daftar Hasil Peserta</span>
+            <span class="font-bold text-slate-800 text-sm shrink-0">Daftar Hasil Peserta</span>
 
-            <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto justify-end">
-                <div class="w-full sm:w-60">
-                    <select x-model="selectedUjianId" @change="fetchRealtimeData()" class="w-full py-2 px-3 rounded-xl border-slate-200 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500/20">
+            <!-- CONTROL BAR RINGKAS -->
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                <!-- DROPDOWN UJIAN -->
+                <div class="w-full sm:w-36">
+                    <select x-model="selectedUjianId" @change="fetchRealtimeData()" class="w-full py-1.5 px-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500/20 truncate cursor-pointer">
                         @foreach ($ujians as $uj)
                             <option value="{{ $uj->id }}">{{ $uj->judul }}</option>
                         @endforeach
                     </select>
                 </div>
 
-                <div class="w-full sm:w-64 relative">
-                    <input type="text" x-model="searchQuery" @input.debounce.300ms="fetchRealtimeData()" placeholder="Cari nama / no. peserta..." class="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20">
-                    <svg x-show="!isLoading" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    <div x-show="isLoading" class="absolute left-3 top-2.5 flex items-center pointer-events-none">
-                        <svg class="animate-spin h-4 w-4 text-indigo-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                <!-- DROPDOWN STATUS KELULUSAN -->
+                <div class="w-full sm:w-32">
+                    <select x-model="selectedStatus" @change="fetchRealtimeData()" class="w-full py-1.5 px-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer">
+                        <option value="semua">Semua Status</option>
+                        <option value="lulus">✓ Lulus</option>
+                        <option value="tidak_lulus">✕ Tidak Lulus</option>
+                    </select>
+                </div>
+
+                <!-- INPUT PENCARIAN -->
+                <div class="w-full sm:w-40 relative">
+                    <input type="text" x-model="searchQuery" @input.debounce.300ms="fetchRealtimeData()" placeholder="Cari nama/no..." class="w-full pl-7 pr-7 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20">
+                    <svg x-show="!isLoading" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <div x-show="isLoading" class="absolute left-2 top-2 flex items-center pointer-events-none">
+                        <svg class="animate-spin h-3.5 w-3.5 text-indigo-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                     </div>
                 </div>
             </div>
@@ -119,6 +175,9 @@
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        <th class="py-3.5 px-4 text-center w-10">
+                            <input type="checkbox" @change="toggleSelectAll($event)" :checked="isAllSelected()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                        </th>
                         <th class="py-3.5 px-4 text-center w-16">Rank</th>
                         <th class="py-3.5 px-4">Peserta</th>
                         <th class="py-3.5 px-4 text-center whitespace-nowrap">Jawaban (B/S/K)</th>
@@ -131,6 +190,10 @@
                 <tbody class="divide-y divide-slate-100">
                     <template x-for="item in items" :key="item.id">
                         <tr class="hover:bg-slate-50/80 transition-colors" :class="{'bg-amber-50/20': item.rank <= 3}">
+                            <td class="py-3.5 px-4 text-center">
+                                <input type="checkbox" :value="item.id" x-model="selectedIds" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                            </td>
+
                             <td class="py-3.5 px-4 text-center font-bold whitespace-nowrap">
                                 <template x-if="item.rank === 1">
                                     <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[11px] border border-amber-300">🥇 #1</span>
@@ -157,7 +220,6 @@
                                 <span class="text-slate-400 font-bold" x-text="item.jumlah_kosong + 'K'"></span>
                             </td>
 
-                            <!-- BADGE AKURAT TOTAL PELANGGARAN -->
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <template x-if="item.total_pelanggaran === 0">
                                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -177,13 +239,16 @@
                                       x-text="item.nilai + '%'"></span>
                             </td>
 
+                            <!-- BADGE TOGGLE SATUAN CEPAT -->
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                <template x-if="item.is_lulus">
-                                    <span class="px-3 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ LULUS</span>
-                                </template>
-                                <template x-if="!item.is_lulus">
-                                    <span class="px-3 py-1 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">✕ TIDAK LULUS</span>
-                                </template>
+                                <button @click="quickToggleSingleStatus(item)" type="button" title="Klik untuk mengubah status kelulusan" class="cursor-pointer transition-transform active:scale-95">
+                                    <template x-if="item.is_lulus">
+                                        <span class="px-3 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">✓ LULUS</span>
+                                    </template>
+                                    <template x-if="!item.is_lulus">
+                                        <span class="px-3 py-1 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">✕ TIDAK LULUS</span>
+                                    </template>
+                                </button>
                             </td>
 
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
@@ -197,7 +262,7 @@
 
                     <template x-if="items.length === 0 && !isLoading">
                         <tr>
-                            <td colspan="7" class="py-8 text-center text-slate-400">Belum ada data hasil ujian untuk sesi atau kata kunci yang dipilih.</td>
+                            <td colspan="8" class="py-8 text-center text-slate-400">Belum ada data hasil ujian untuk sesi atau kata kunci yang dipilih.</td>
                         </tr>
                     </template>
                 </tbody>
@@ -212,7 +277,7 @@
         </div>
     </div>
 
-    <!-- QUICK DETAIL MODAL (TERFORMAT PRESISI MENIT DAN DETIK) -->
+    <!-- QUICK DETAIL MODAL -->
     <template x-teleport="body">
         <div x-show="quickModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
             <div @click.outside="quickModal = false" class="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-slate-100 text-xs my-auto">
@@ -240,7 +305,6 @@
                     <div class="flex justify-between"><span>Jawaban Salah:</span><span class="font-bold text-rose-600" x-text="selectedItem.jumlah_salah + ' Soal'"></span></div>
                     <div class="flex justify-between"><span>Jawaban Kosong:</span><span class="font-bold text-slate-500" x-text="selectedItem.jumlah_kosong + ' Soal'"></span></div>
 
-                    <!-- RINCIAN DETAIL PELANGGARAN -->
                     <div class="pt-2 border-t border-indigo-100 space-y-1">
                         <span class="font-bold block text-slate-700">Rincian Pelanggaran Ujian:</span>
                         <div class="flex justify-between text-[11px] pl-2"><span>Pindah Tab:</span><span class="font-bold font-mono text-rose-600" x-text="(selectedItem.detail_pelanggaran?.tab_switch || 0) + 'x'"></span></div>
@@ -267,10 +331,14 @@
     function hasilUjianRealtime() {
         return {
             selectedUjianId: '{{ $selectedUjianId }}',
+            selectedStatus: 'semua',
             searchQuery: '',
             isLoading: false,
             isToggling: false,
+            isSubmittingBulk: false,
+            activeBulkTarget: '',
             items: [],
+            selectedIds: [],
             stats: {
                 total_peserta: 0,
                 total_lulus: 0,
@@ -296,6 +364,7 @@
 
                     if (!pageUrl) {
                         url.searchParams.set('ujian_id', this.selectedUjianId);
+                        url.searchParams.set('status', this.selectedStatus);
                         if (this.searchQuery) {
                             url.searchParams.set('search', this.searchQuery);
                         }
@@ -318,6 +387,9 @@
                         this.stats.is_published = res.is_published;
                         this.paginationHtml = res.pagination;
 
+                        // Reset checkbox saat ganti halaman / filter
+                        this.selectedIds = [];
+
                         this.$nextTick(() => {
                             this.bindPaginationLinks();
                         });
@@ -326,6 +398,76 @@
                     console.error('Fetch error:', error);
                 } finally {
                     this.isLoading = false;
+                }
+            },
+
+            toggleSelectAll(e) {
+                if (e.target.checked) {
+                    this.selectedIds = this.items.map(item => item.id);
+                } else {
+                    this.selectedIds = [];
+                }
+            },
+
+            isAllSelected() {
+                return this.items.length > 0 && this.selectedIds.length === this.items.length;
+            },
+
+            async quickToggleSingleStatus(item) {
+                let targetStatus = item.is_lulus ? 'tidak_lulus' : 'lulus';
+                this.selectedIds = [item.id];
+                await this.bulkUpdateStatus(targetStatus);
+            },
+
+            async bulkUpdateStatus(targetStatus) {
+                if (this.selectedIds.length === 0 || this.isSubmittingBulk) return;
+
+                this.isSubmittingBulk = true;
+                this.activeBulkTarget = targetStatus;
+
+                // Optimistic UI Update secara parsial instan tanpa delay
+                let isTargetLulus = targetStatus === 'lulus';
+                this.items.forEach(item => {
+                    if (this.selectedIds.includes(item.id)) {
+                        item.is_lulus = isTargetLulus;
+                        item.status = targetStatus;
+                    }
+                });
+
+                try {
+                    let token = document.querySelector('meta[name="csrf-token"]')?.content;
+                    let response = await fetch('{{ route("admin.hasil.bulk-update-status") }}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': token,
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            ids: this.selectedIds,
+                            status: targetStatus
+                        })
+                    });
+
+                    if (response.ok) {
+                        let res = await response.json();
+                        if (res.success) {
+                            // Fetch ulang data server untuk menyinkronkan agregasi statistik
+                            await this.fetchRealtimeData();
+                        }
+                    } else {
+                        let errJson = await response.json();
+                        alert('Gagal: ' + (errJson.message || 'Status ' + response.status));
+                        await this.fetchRealtimeData(); // Revert ke state awal jika gagal
+                    }
+                } catch (e) {
+                    console.error('Bulk update error:', e);
+                    alert('Terjadi kesalahan jaringan.');
+                    await this.fetchRealtimeData();
+                } finally {
+                    this.isSubmittingBulk = false;
+                    this.activeBulkTarget = '';
                 }
             },
 

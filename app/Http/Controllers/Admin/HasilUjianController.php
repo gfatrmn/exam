@@ -8,6 +8,7 @@ use App\Models\Ujian;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -25,9 +26,10 @@ class HasilUjianController extends Controller
 
         $selectedUjianId = $request->get('ujian_id', $ujians->first()->id ?? null);
         $search = trim((string) $request->get('search', ''));
+        $status = trim((string) $request->get('status', 'semua'));
 
         if ($request->ajax()) {
-            return $this->getRealtimeData($selectedUjianId, $search);
+            return $this->getRealtimeData($selectedUjianId, $search, $status);
         }
 
         $currentUjian = $ujians->firstWhere('id', $selectedUjianId);
@@ -65,9 +67,49 @@ class HasilUjianController extends Controller
     }
 
     /**
-     * Fetch Data Realtime via AJAX (Format Presisi Menit dan Detik dari Waktu Mulai & Selesai)
+     * UBAH STATUS KELULUSAN MASSAL / BULK UPDATE (OPTIMIZED WITH SINGLE DB QUERY)
      */
-    private function getRealtimeData($selectedUjianId, string $search): JsonResponse
+    public function bulkUpdateStatus(Request $request): JsonResponse
+    {
+        $request->validate([
+            'ids'    => 'required|array|min:1',
+            'ids.*'  => 'integer|exists:hasil_ujians,id',
+            'status' => 'required|in:lulus,tidak_lulus',
+        ]);
+
+        try {
+            $ids = array_map('intval', $request->ids);
+            $status = strtolower($request->status);
+
+            DB::transaction(function () use ($ids, $status) {
+                HasilUjian::whereIn('id', $ids)
+                    ->update([
+                        'status'     => $status,
+                        'updated_at' => now(),
+                    ]);
+            });
+
+            $totalUpdated = count($ids);
+            $statusLabel  = $status === 'lulus' ? 'LULUS' : 'TIDAK LULUS';
+
+            return response()->json([
+                'success' => true,
+                'message' => "Berhasil mengubah status {$totalUpdated} peserta menjadi {$statusLabel}.",
+            ]);
+        } catch (\Throwable $e) {
+            Log::error("ERROR BULK UPDATE HASIL STATUS: " . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal memperbarui status peserta secara massal: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Fetch Data Realtime via AJAX
+     */
+    private function getRealtimeData($selectedUjianId, string $search, string $status): JsonResponse
     {
         try {
             if (!$selectedUjianId) {
@@ -84,7 +126,6 @@ class HasilUjianController extends Controller
 
             $currentUjian = Ujian::select('id', 'passing_grade', 'tampilkan_nilai')->find($selectedUjianId);
 
-            // Fetch HasilUjian + UjianPeserta
             $query = HasilUjian::with([
                 'ujianPeserta:id,ujian_id,peserta_id,status,fullscreen_exit_count,tab_switch_count,window_blur_count,started_at,submitted_at',
                 'ujianPeserta.peserta:id,nama_lengkap,nomor_peserta,asal_instansi',
@@ -94,6 +135,11 @@ class HasilUjianController extends Controller
                 $q->where('ujian_id', $selectedUjianId)
                   ->where('status', 'submitted');
             });
+
+            // Filter status Lulus / Tidak Lulus
+            if (in_array(strtolower($status), ['lulus', 'tidak_lulus'])) {
+                $query->where('status', strtolower($status));
+            }
 
             // Filtering pencarian aman dari SQL Injection
             if (!empty($search)) {
@@ -130,7 +176,6 @@ class HasilUjianController extends Controller
                 $rank    = (($currentPage - 1) * $perPage) + $index + 1;
                 $isLulus = strtolower($item->status ?? '') === 'lulus';
 
-                // Hitung Akumulasi Total Pelanggaran Kecurangan Peserta
                 $totalPelanggaran = 0;
                 if ($ujianPeserta) {
                     $totalPelanggaran = (int) ($ujianPeserta->fullscreen_exit_count ?? 0)
@@ -138,8 +183,7 @@ class HasilUjianController extends Controller
                                       + (int) ($ujianPeserta->window_blur_count ?? 0);
                 }
 
-                // PERBAIKAN FORMULA DURASI: Prioritaskan Hitung SelisihTimestamp Mulai -> Selesai
-                $totalDetik = 0;
+                // Hitung Durasi Akurat
                 $waktuMulai = $item->waktu_mulai ?? ($ujianPeserta->started_at ?? null);
                 $waktuSelesai = $item->waktu_selesai ?? ($ujianPeserta->submitted_at ?? null);
 
@@ -151,10 +195,8 @@ class HasilUjianController extends Controller
                     $totalDetik = abs((int) ($item->durasi_pengerjaan ?? 0));
                 }
 
-                // Format Teks Menit & Detik Presisi
                 $menit = floor($totalDetik / 60);
                 $detik = $totalDetik % 60;
-
                 $formattedDurasi = "{$menit} mnt {$detik} dtk";
 
                 return [
@@ -278,7 +320,6 @@ class HasilUjianController extends Controller
                     $windowBlur   = (int) ($ujianPeserta->window_blur_count ?? 0);
                     $totalPelanggaran = $tabSwitch + $exitFS + $windowBlur;
 
-                    // Hitung Durasi Akurat Export CSV
                     $waktuMulai = $item->waktu_mulai ?? ($ujianPeserta->started_at ?? null);
                     $waktuSelesai = $item->waktu_selesai ?? ($ujianPeserta->submitted_at ?? null);
 
