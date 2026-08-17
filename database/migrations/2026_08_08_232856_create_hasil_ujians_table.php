@@ -20,7 +20,7 @@ return new class extends Migration {
             $table->enum('status', ['lulus', 'tidak_lulus']);
             $table->timestamp('waktu_mulai');
             $table->timestamp('waktu_selesai');
-            $table->integer('durasi_pengerjaan'); // Dalam hitungan detik
+            $table->integer('durasi_pengerjaan'); 
             $table->timestamps();
         });
     }

@@ -7,6 +7,7 @@ use App\Models\Jawaban;
 use App\Models\PilihanJawaban;
 use App\Models\Soal;
 use App\Models\UjianPeserta;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class ScoringService
@@ -65,12 +66,11 @@ class ScoringService
     }
 
     /**
-     * Submit & Finalisasi Nilai Ujian (Dengan Database Transaction & Lock)
+     * Submit & Finalisasi Nilai Ujian (Kalkulasi Durasi Presisi dalam Detik)
      */
     public function submitExam(UjianPeserta $attempt): HasilUjian
     {
         return DB::transaction(function () use ($attempt) {
-            // Lock record attempt untuk mencegah double submit
             $attempt = UjianPeserta::where('id', $attempt->id)->lockForUpdate()->first();
 
             if ($attempt->status === 'submitted') {
@@ -82,10 +82,8 @@ class ScoringService
             $attempt->submitted_at = $now;
             $attempt->save();
 
-            // Total Soal yang Dialokasikan
             $totalSoal = DB::table('ujian_soals')->where('ujian_peserta_id', $attempt->id)->count();
 
-            // Hitung statistik jawaban dari tabel jawabans
             $statsJawaban = DB::table('jawabans')
                 ->where('ujian_peserta_id', $attempt->id)
                 ->selectRaw("
@@ -102,7 +100,6 @@ class ScoringService
             $jumlahKosong  = max(0, $totalSoal - $jumlahDijawab);
             $totalBobot    = $statsJawaban->total_bobot ?? 0;
 
-            // Maksimal Bobot Seluruh Soal Ujian
             $maxBobot = DB::table('ujian_soals')
                 ->join('soals', 'ujian_soals.soal_id', '=', 'soals.id')
                 ->where('ujian_soals.ujian_peserta_id', $attempt->id)
@@ -112,13 +109,20 @@ class ScoringService
                 $maxBobot = $totalSoal > 0 ? $totalSoal : 1;
             }
 
-            // Hitung Nilai Akhir (Skala 0 - 100)
             $nilaiAkhir = round(($totalBobot / $maxBobot) * 100, 2);
             $passingGrade = $attempt->ujian->passing_grade ?? 70.00;
             $statusLulus  = $nilaiAkhir >= $passingGrade ? 'lulus' : 'tidak_lulus';
-            $durasiDetik  = $now->diffInSeconds($attempt->started_at ?? $now);
 
-            // Simpan Hasil Akhir ke Tabel hasil_ujians
+            // HITUNG DURASI PERSISI (Waktu Mulai vs Waktu Submit Akhir)
+            $waktuMulai = $attempt->started_at ? Carbon::parse($attempt->started_at) : $now;
+            $durasiDetik = abs((int) $waktuMulai->diffInSeconds($now));
+
+            // Batasi agar durasi detik tidak melebihi alokasi waktu ujian
+            $maxDetik = ((int) ($attempt->ujian->durasi_menit ?? 60)) * 60;
+            if ($durasiDetik > $maxDetik) {
+                $durasiDetik = $maxDetik;
+            }
+
             return HasilUjian::updateOrCreate(
                 ['ujian_peserta_id' => $attempt->id],
                 [
@@ -130,9 +134,9 @@ class ScoringService
                     'total_bobot'       => $totalBobot,
                     'nilai'             => $nilaiAkhir,
                     'status'            => $statusLulus,
-                    'waktu_mulai'       => $attempt->started_at ?? $now,
+                    'waktu_mulai'       => $waktuMulai,
                     'waktu_selesai'     => $now,
-                    'durasi_pengerjaan' => $durasiDetik,
+                    'durasi_pengerjaan' => $durasiDetik, // Simpan total Detik mutlak
                 ]
             );
         });

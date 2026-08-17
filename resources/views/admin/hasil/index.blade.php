@@ -51,7 +51,6 @@
 
     <!-- 3 STATISTIC CARD HEADER SEJAJAR -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <!-- CARD 1: LULUS / TOTAL -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-center gap-4">
             <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 shrink-0 flex items-center justify-center border border-emerald-100">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -65,7 +64,6 @@
             </div>
         </div>
 
-        <!-- CARD 2: RATA-RATA NILAI -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-center gap-4">
             <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 shrink-0 flex items-center justify-center border border-indigo-100">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
@@ -79,7 +77,6 @@
             </div>
         </div>
 
-        <!-- CARD 3: PASSING GRADE -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-center gap-4">
             <div class="w-10 h-10 rounded-2xl bg-purple-50 text-purple-600 shrink-0 flex items-center justify-center border border-purple-100">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
@@ -124,11 +121,11 @@
                     <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                         <th class="py-3.5 px-4 text-center w-16">Rank</th>
                         <th class="py-3.5 px-4">Peserta</th>
-                        <th class="py-3.5 px-4 text-center">Jawaban (B/S/K)</th>
-                        <th class="py-3.5 px-4 text-center">Total Skor</th>
-                        <th class="py-3.5 px-4 text-center">Nilai (%)</th>
-                        <th class="py-3.5 px-4 text-center">Status Lulus</th>
-                        <th class="py-3.5 px-4 text-center">Aksi</th>
+                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Jawaban (B/S/K)</th>
+                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Pelanggaran</th>
+                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Nilai (%)</th>
+                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Status Lulus</th>
+                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -160,7 +157,19 @@
                                 <span class="text-slate-400 font-bold" x-text="item.jumlah_kosong + 'K'"></span>
                             </td>
 
-                            <td class="py-3.5 px-4 text-center font-bold text-slate-700 whitespace-nowrap" x-text="item.total_bobot + ' Pts'"></td>
+                            <!-- BADGE AKURAT TOTAL PELANGGARAN -->
+                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                <template x-if="item.total_pelanggaran === 0">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        ✓ 0x Bersih
+                                    </span>
+                                </template>
+                                <template x-if="item.total_pelanggaran > 0">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">
+                                        ⚠️ <span x-text="item.total_pelanggaran + 'x'"></span>
+                                    </span>
+                                </template>
+                            </td>
 
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-black"
@@ -203,7 +212,7 @@
         </div>
     </div>
 
-    <!-- QUICK DETAIL MODAL -->
+    <!-- QUICK DETAIL MODAL (TERFORMAT PRESISI MENIT DAN DETIK) -->
     <template x-teleport="body">
         <div x-show="quickModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
             <div @click.outside="quickModal = false" class="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl border border-slate-100 text-xs my-auto">
@@ -230,7 +239,19 @@
                     <div class="flex justify-between"><span>Jawaban Benar:</span><span class="font-bold text-emerald-600" x-text="selectedItem.jumlah_benar + ' Soal'"></span></div>
                     <div class="flex justify-between"><span>Jawaban Salah:</span><span class="font-bold text-rose-600" x-text="selectedItem.jumlah_salah + ' Soal'"></span></div>
                     <div class="flex justify-between"><span>Jawaban Kosong:</span><span class="font-bold text-slate-500" x-text="selectedItem.jumlah_kosong + ' Soal'"></span></div>
-                    <div class="flex justify-between pt-1 border-t border-indigo-100"><span>Durasi Pengerjaan:</span><span class="font-bold font-mono" x-text="selectedItem.durasi"></span></div>
+
+                    <!-- RINCIAN DETAIL PELANGGARAN -->
+                    <div class="pt-2 border-t border-indigo-100 space-y-1">
+                        <span class="font-bold block text-slate-700">Rincian Pelanggaran Ujian:</span>
+                        <div class="flex justify-between text-[11px] pl-2"><span>Pindah Tab:</span><span class="font-bold font-mono text-rose-600" x-text="(selectedItem.detail_pelanggaran?.tab_switch || 0) + 'x'"></span></div>
+                        <div class="flex justify-between text-[11px] pl-2"><span>Keluar Fullscreen:</span><span class="font-bold font-mono text-rose-600" x-text="(selectedItem.detail_pelanggaran?.exit_fullscreen || 0) + 'x'"></span></div>
+                        <div class="flex justify-between text-[11px] pl-2"><span>Fokus Jendela Hilang:</span><span class="font-bold font-mono text-rose-600" x-text="(selectedItem.detail_pelanggaran?.window_blur || 0) + 'x'"></span></div>
+                    </div>
+
+                    <div class="flex justify-between pt-1 border-t border-indigo-100">
+                        <span>Durasi Pengerjaan:</span>
+                        <span class="font-bold font-mono text-indigo-950" x-text="selectedItem.durasi"></span>
+                    </div>
                 </div>
 
                 <div class="flex items-center justify-between pt-2">
@@ -315,7 +336,6 @@
 
                 try {
                     let token = document.querySelector('meta[name="csrf-token"]')?.content;
-                    // Menggunakan Route Named URL Dinamis untuk Route Hasil
                     let toggleUrl = `{{ url('admin/hasil/ujian') }}/${this.selectedUjianId}/toggle-tampilkan-nilai`;
 
                     let response = await fetch(toggleUrl, {
@@ -335,7 +355,7 @@
                         }
                     } else {
                         let errJson = await response.json();
-                        alert('Gagal: ' + (errJson.message || 'Error ' + response.status));
+                        alert('Gagal: ' + (errJson.message || 'Status ' + response.status));
                     }
                 } catch (e) {
                     console.error('Toggle error:', e);
