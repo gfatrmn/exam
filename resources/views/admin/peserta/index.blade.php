@@ -9,14 +9,19 @@
             editModal: false,
             importModal: false,
             deleteModal: false,
+            bulkDeleteModal: false,
 
             isCreating: false,
             isUpdating: false,
             isImporting: false,
             isDeleting: false,
+            isBulkDeleting: false,
             isLoading: false,
 
-            // State Notifikasi Dinamis via AJAX (Tanpa Auto-Dismiss)
+            // State Bulk Delete (Dipersistensikan Lintas Halaman/Search)
+            selectedIds: [],
+
+            // State Notifikasi Dinamis via AJAX
             actionMessage: { text: '', type: '' },
 
             searchQuery: '{{ addslashes($search ?? '') }}',
@@ -56,6 +61,7 @@
                             document.querySelector('#tableWrapper').innerHTML = newTable.innerHTML;
                         }
 
+                        // selectedIds TIDAK DIRESET DI SINI AGAR DATA TERPILIH TETAP TERPERSISTENSI
                         history.pushState(null, '', targetUrl);
                     }
                 } catch (error) {
@@ -68,6 +74,31 @@
             clearSearch() {
                 this.searchQuery = '';
                 this.fetchData();
+            },
+
+            // Checkbox Bulk Selection Logic (Smart Page-Aware)
+            toggleSelectAll(e) {
+                const checkboxes = document.querySelectorAll('.row-checkbox');
+                const pageIds = Array.from(checkboxes).map(cb => cb.value);
+
+                if (e.target.checked) {
+                    // Tambahkan ID halaman saat ini ke selectedIds tanpa duplikasi
+                    pageIds.forEach(id => {
+                        if (!this.selectedIds.includes(id)) {
+                            this.selectedIds.push(id);
+                        }
+                    });
+                } else {
+                    // Hapus HANYA ID halaman saat ini dari selectedIds
+                    this.selectedIds = this.selectedIds.filter(id => !pageIds.includes(id));
+                }
+            },
+
+            isAllSelected() {
+                const checkboxes = document.querySelectorAll('.row-checkbox');
+                if (checkboxes.length === 0) return false;
+                const pageIds = Array.from(checkboxes).map(cb => cb.value);
+                return pageIds.every(id => this.selectedIds.includes(id));
             },
 
             openCreateModal() {
@@ -100,6 +131,12 @@
                 this.deleteModal = true;
             },
 
+            openBulkDeleteModal() {
+                if (this.selectedIds.length === 0) return;
+                this.isBulkDeleting = false;
+                this.bulkDeleteModal = true;
+            },
+
             async submitDelete() {
                 this.isDeleting = true;
                 const deleteUrl = '{{ url("admin/peserta") }}/' + this.deleteTarget.id;
@@ -119,9 +156,10 @@
 
                     if (response.ok) {
                         this.deleteModal = false;
+                        // Hapus ID dari state terpilih jika ada
+                        this.selectedIds = this.selectedIds.filter(id => id !== this.deleteTarget.id);
                         await this.fetchData(window.location.href);
 
-                        // NOTIFIKASI HAPUS BERHASIL (PERMANEN SAMPAI DITUTUP MANUAL)
                         this.actionMessage = {
                             text: `Peserta '${namaPeserta}' telah berhasil dihapus.`,
                             type: 'success'
@@ -140,6 +178,51 @@
                     };
                 } finally {
                     this.isDeleting = false;
+                }
+            },
+
+            async submitBulkDelete() {
+                if (this.selectedIds.length === 0) return;
+                this.isBulkDeleting = true;
+
+                try {
+                    let response = await fetch('{{ route("admin.peserta.bulk-delete") }}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ ids: this.selectedIds })
+                    });
+
+                    let resData = await response.json();
+
+                    if (response.ok && resData.success) {
+                        this.bulkDeleteModal = false;
+                        const deletedCount = resData.deleted_count || this.selectedIds.length;
+                        this.selectedIds = []; // Bersihkan pilihan setelah sukses
+                        await this.fetchData(window.location.href);
+
+                        this.actionMessage = {
+                            text: `Berhasil menghapus ${deletedCount} data peserta secara masal.`,
+                            type: 'success'
+                        };
+                    } else {
+                        this.actionMessage = {
+                            text: resData.message || 'Gagal menghapus data peserta terpilih.',
+                            type: 'error'
+                        };
+                    }
+                } catch (error) {
+                    console.error('Error bulk delete:', error);
+                    this.actionMessage = {
+                        text: 'Terjadi kesalahan jaringan saat melakukan hapus masal.',
+                        type: 'error'
+                    };
+                } finally {
+                    this.isBulkDeleting = false;
                 }
             }
          }"
@@ -178,7 +261,33 @@
             </div>
         </div>
 
-        <!-- NOTIFIKASI DINAMIS AJAX (TETAP MUNCUL SAMPAI DI-CLOSE) -->
+        <!-- FLOATING BULK ACTION BAR -->
+        <div x-show="selectedIds.length > 0"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 -translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 translate-y-0"
+             x-transition:leave-end="opacity-0 -translate-y-2"
+             x-cloak
+             class="bg-indigo-900 text-white p-3.5 px-5 rounded-2xl shadow-xl flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="bg-indigo-800 text-indigo-200 text-xs font-bold px-3 py-1 rounded-full border border-indigo-700/60" x-text="selectedIds.length + ' Peserta Terpilih'"></span>
+                <p class="text-xs text-indigo-100 hidden sm:block font-medium">Data terpilih tersimpan meskipun Anda berpindah halaman atau melakukan pencarian.</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button @click="openBulkDeleteModal()" type="button" class="px-4 py-2 rounded-full bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 shadow-md transition-all flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    Hapus Terpilih
+                </button>
+                <button @click="selectedIds = []" type="button" class="text-xs text-indigo-300 hover:text-white font-semibold px-2 py-1 cursor-pointer">
+                    Batal Pilihan
+                </button>
+            </div>
+        </div>
+
+        <!-- NOTIFIKASI DINAMIS AJAX -->
         <div x-show="actionMessage.text" x-cloak class="transition-all">
             <div :class="actionMessage.type === 'success' ? 'bg-emerald-50/90 border-emerald-200 text-emerald-800' : 'bg-rose-50/90 border-rose-200 text-rose-800'"
                  class="p-4 rounded-2xl border text-xs font-medium flex items-center justify-between shadow-sm animate-fade-in">
@@ -262,6 +371,9 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3.5 px-4 w-10 text-center">
+                                    <input type="checkbox" @change="toggleSelectAll($event)" :checked="isAllSelected()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                                </th>
                                 <th class="py-3.5 px-4">No. Peserta</th>
                                 <th class="py-3.5 px-4">Nama Lengkap</th>
                                 <th class="py-3.5 px-4">Email</th>
@@ -273,6 +385,13 @@
                         <tbody class="divide-y divide-slate-100 text-xs">
                             @forelse ($pesertas as $peserta)
                                 <tr class="hover:bg-slate-50/80 transition-colors group">
+                                    <td class="py-3.5 px-4 text-center">
+                                        <input type="checkbox"
+                                               value="{{ $peserta->id }}"
+                                               x-model="selectedIds"
+                                               :checked="selectedIds.includes('{{ $peserta->id }}')"
+                                               class="row-checkbox rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                                    </td>
                                     <td class="py-3.5 px-4 font-bold text-indigo-600 font-mono whitespace-nowrap">
                                         {{ $peserta->nomor_peserta }}
                                     </td>
@@ -329,7 +448,7 @@
                     </table>
                 </div>
 
-                <!-- FOOTER TABEL: TEKS INFO + PAGINASI CUSTOM RAPI -->
+                <!-- FOOTER TABEL -->
                 <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                     <div class="text-slate-500 font-medium text-center sm:text-left">
                         Menampilkan <span class="font-bold text-slate-800">{{ $pesertas->firstItem() ?? 0 }}</span> - <span class="font-bold text-slate-800">{{ $pesertas->lastItem() ?? 0 }}</span> dari <span class="font-bold text-slate-800">{{ $pesertas->total() }}</span> peserta
@@ -337,7 +456,6 @@
 
                     @if ($pesertas->hasPages())
                         <div class="pagination-wrapper flex items-center justify-center gap-1.5">
-                            {{-- Previous Page Link --}}
                             @if ($pesertas->onFirstPage())
                                 <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100 cursor-not-allowed">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
@@ -348,7 +466,6 @@
                                 </a>
                             @endif
 
-                            {{-- Pagination Elements --}}
                             @foreach ($pesertas->getUrlRange(1, $pesertas->lastPage()) as $page => $url)
                                 @if ($page == $pesertas->currentPage())
                                     <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white bg-indigo-600 shadow-md shadow-indigo-500/30">
@@ -361,7 +478,6 @@
                                 @endif
                             @endforeach
 
-                            {{-- Next Page Link --}}
                             @if ($pesertas->hasMorePages())
                                 <a href="{{ $pesertas->nextPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:text-indigo-600 transition-all shadow-xs">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
@@ -381,7 +497,6 @@
         <template x-teleport="body">
             <div x-show="createModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
                 <div @click.outside="createModal = false" class="bg-white rounded-3xl w-full max-w-lg p-6 space-y-5 shadow-2xl border border-slate-100 my-auto">
-
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
                             <h3 class="text-base font-bold text-slate-800">Tambah Peserta Baru</h3>
@@ -392,44 +507,28 @@
 
                     <form method="POST" action="{{ route('admin.peserta.store') }}" @submit="isCreating = true" class="space-y-4 text-xs">
                         @csrf
-
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label class="font-bold text-slate-700 block mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
-                                <input type="text" name="nama_lengkap" x-model="newPeserta.nama_lengkap" required placeholder="Ahmad Fauzi"
-                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                <input type="text" name="nama_lengkap" x-model="newPeserta.nama_lengkap" required placeholder="Ahmad Fauzi" class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                             </div>
-
                             <div>
                                 <label class="font-bold text-slate-700 block mb-1.5">Email <span class="text-rose-500">*</span></label>
-                                <input type="email" name="email" x-model="newPeserta.email" required placeholder="ahmad@example.com"
-                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                <input type="email" name="email" x-model="newPeserta.email" required placeholder="ahmad@example.com" class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                             </div>
-
                             <div>
                                 <label class="font-bold text-slate-700 block mb-1.5">Nomor Telepon / WA <span class="text-rose-500">*</span></label>
-                                <input type="tel" name="nomor_telepon" x-model="newPeserta.nomor_telepon" required placeholder="081234567890" inputmode="tel" pattern="[0-9+-\s]*"
-                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                <input type="tel" name="nomor_telepon" x-model="newPeserta.nomor_telepon" required placeholder="081234567890" inputmode="tel" pattern="[0-9+-\s]*" class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                             </div>
-
                             <div>
                                 <label class="font-bold text-slate-700 block mb-1.5">Asal Instansi / Sekolah</label>
-                                <input type="text" name="asal_instansi" x-model="newPeserta.asal_instansi" placeholder="SMK Negeri 1 Kediri"
-                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                <input type="text" name="asal_instansi" x-model="newPeserta.asal_instansi" placeholder="SMK Negeri 1 Kediri" class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                             </div>
-                        </div>
-
-                        <div class="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-100 text-[11px] text-indigo-900 space-y-1">
-                            <p class="font-bold">Informasi Otomatisasi:</p>
-                            <ul class="list-disc list-inside text-[10.5px] text-indigo-700/90 space-y-0.5">
-                                <li>Nomor Peserta di-generate otomatis oleh server: <code class="font-mono font-bold">PKL-YYYYMMDD-XXXX</code></li>
-                                <li>Password acak dibuat sistem dan langsung siap dibagikan ke peserta.</li>
-                            </ul>
                         </div>
 
                         <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
                             <button type="button" @click="createModal = false" class="px-5 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors cursor-pointer">Batal</button>
-                            <button type="submit" :disabled="isCreating" class="px-5 py-2.5 rounded-full bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-600/20 transition-all flex items-center gap-2 cursor-pointer">
+                            <button type="submit" :disabled="isCreating" class="px-5 py-2.5 rounded-full bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md transition-all cursor-pointer">
                                 <span x-show="!isCreating">Simpan Peserta</span>
                                 <span x-show="isCreating" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -446,7 +545,6 @@
         <template x-teleport="body">
             <div x-show="editModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
                 <div @click.outside="editModal = false" class="bg-white rounded-3xl w-full max-w-lg p-6 space-y-5 shadow-2xl border border-slate-100 my-auto">
-
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
                             <h3 class="text-base font-bold text-slate-800">Edit Data Peserta</h3>
@@ -458,42 +556,33 @@
                     <form :action="'{{ url('admin/peserta') }}/' + selectedPeserta.id" method="POST" @submit="isUpdating = true" class="space-y-4 text-xs">
                         @csrf
                         @method('PUT')
-
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label class="font-bold text-slate-700 block mb-1.5">Nomor Peserta</label>
-                                <input type="text" name="nomor_peserta" x-model="selectedPeserta.nomor_peserta" readonly
-                                       class="w-full rounded-xl border-slate-200 bg-slate-50 font-mono font-bold text-indigo-700 text-xs focus:ring-0 cursor-not-allowed">
+                                <input type="text" name="nomor_peserta" x-model="selectedPeserta.nomor_peserta" readonly class="w-full rounded-xl border-slate-200 bg-slate-50 font-mono font-bold text-indigo-700 text-xs focus:ring-0 cursor-not-allowed">
                             </div>
-
                             <div>
                                 <label class="font-bold text-slate-700 block mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
-                                <input type="text" name="nama_lengkap" x-model="selectedPeserta.nama_lengkap" required
-                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                <input type="text" name="nama_lengkap" x-model="selectedPeserta.nama_lengkap" required class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                             </div>
-
                             <div>
                                 <label class="font-bold text-slate-700 block mb-1.5">Email <span class="text-rose-500">*</span></label>
-                                <input type="email" name="email" x-model="selectedPeserta.email" required
-                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                <input type="email" name="email" x-model="selectedPeserta.email" required class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                             </div>
-
                             <div>
                                 <label class="font-bold text-slate-700 block mb-1.5">Nomor Telepon / WA <span class="text-rose-500">*</span></label>
-                                <input type="tel" name="nomor_telepon" x-model="selectedPeserta.nomor_telepon" required inputmode="tel" pattern="[0-9+-\s]*"
-                                       class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                <input type="tel" name="nomor_telepon" x-model="selectedPeserta.nomor_telepon" required inputmode="tel" pattern="[0-9+-\s]*" class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                             </div>
                         </div>
 
                         <div>
                             <label class="font-bold text-slate-700 block mb-1.5">Asal Instansi</label>
-                            <input type="text" name="asal_instansi" x-model="selectedPeserta.asal_instansi"
-                                   class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                            <input type="text" name="asal_instansi" x-model="selectedPeserta.asal_instansi" class="w-full rounded-xl border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                         </div>
 
                         <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
                             <button type="button" @click="editModal = false" class="px-5 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors cursor-pointer">Batal</button>
-                            <button type="submit" :disabled="isUpdating" class="px-5 py-2.5 rounded-full bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-600/20 transition-all flex items-center gap-2 cursor-pointer">
+                            <button type="submit" :disabled="isUpdating" class="px-5 py-2.5 rounded-full bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md transition-all cursor-pointer">
                                 <span x-show="!isUpdating">Perbarui Data</span>
                                 <span x-show="isUpdating" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -510,7 +599,6 @@
         <template x-teleport="body">
             <div x-show="importModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
                 <div @click.outside="importModal = false" class="bg-white rounded-3xl w-full max-w-md p-6 space-y-5 shadow-2xl border border-slate-100 my-auto">
-
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <h3 class="text-base font-bold text-slate-800">Import Data Peserta via Excel</h3>
                         <button type="button" @click="importModal = false" class="text-slate-400 hover:text-slate-600 p-1 text-lg font-bold leading-none">&times;</button>
@@ -520,21 +608,12 @@
                         @csrf
                         <div>
                             <label class="font-bold text-slate-700 block mb-1.5">Pilih File Excel / CSV (.xlsx, .csv) <span class="text-rose-500">*</span></label>
-                            <input type="file" name="file_excel" required accept=".xlsx, .xls, .csv"
-                                   class="w-full text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 transition-all cursor-pointer border border-slate-200 rounded-2xl">
-                        </div>
-
-                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-[11px] text-slate-600 space-y-1.5">
-                            <p class="font-bold text-slate-800">Format Kolom Header Excel:</p>
-                            <div class="bg-white p-2 rounded-xl border border-slate-200/80 font-mono text-[10px] text-slate-700 overflow-x-auto">
-                                nama_lengkap | email | nomor_telepon | asal_instansi
-                            </div>
-                            <p class="text-[10px] text-slate-400">Nomor peserta dan password acak akan otomatis dibuatkan oleh backend server jika dikosongkan.</p>
+                            <input type="file" name="file_excel" required accept=".xlsx, .xls, .csv" class="w-full text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 transition-all cursor-pointer border border-slate-200 rounded-2xl">
                         </div>
 
                         <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
                             <button type="button" @click="importModal = false" class="px-5 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors cursor-pointer">Batal</button>
-                            <button type="submit" :disabled="isImporting" class="px-5 py-2.5 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition-all flex items-center gap-2 cursor-pointer">
+                            <button type="submit" :disabled="isImporting" class="px-5 py-2.5 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-md transition-all cursor-pointer">
                                 <span x-show="!isImporting">Upload & Process</span>
                                 <span x-show="isImporting" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -547,11 +626,10 @@
             </div>
         </template>
 
-        <!-- MODAL KONFIRMASI HAPUS PESERTA -->
+        <!-- MODAL KONFIRMASI HAPUS PESERTA (SINGLE) -->
         <template x-teleport="body">
             <div x-show="deleteModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
                 <div @click.outside="deleteModal = false" class="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl border border-slate-100 my-auto text-center">
-
                     <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     </div>
@@ -568,11 +646,43 @@
                             Batal
                         </button>
 
-                        <button type="button" @click="submitDelete()" :disabled="isDeleting" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-600/20 transition-all text-xs flex items-center gap-2 cursor-pointer">
+                        <button type="button" @click="submitDelete()" :disabled="isDeleting" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md transition-all text-xs flex items-center gap-2 cursor-pointer">
                             <span x-show="!isDeleting">Ya, Hapus Data</span>
                             <span x-show="isDeleting" x-cloak class="flex items-center gap-2">
                                 <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                                 Menghapus...
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- MODAL KONFIRMASI HAPUS MASAL (BULK) -->
+        <template x-teleport="body">
+            <div x-show="bulkDeleteModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+                <div @click.outside="bulkDeleteModal = false" class="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl border border-slate-100 my-auto text-center">
+                    <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </div>
+
+                    <div class="space-y-1">
+                        <h3 class="text-base font-bold text-slate-800">Hapus Masal Peserta?</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            Apakah Anda yakin ingin menghapus <span class="font-bold text-rose-600" x-text="selectedIds.length"></span> data peserta yang dipilih? Seluruh riwayat ujian terkait akan ikut terhapus.
+                        </p>
+                    </div>
+
+                    <div class="flex justify-center gap-2.5 pt-2">
+                        <button type="button" @click="bulkDeleteModal = false" :disabled="isBulkDeleting" class="px-5 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors text-xs cursor-pointer">
+                            Batal
+                        </button>
+
+                        <button type="button" @click="submitBulkDelete()" :disabled="isBulkDeleting" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md transition-all text-xs flex items-center gap-2 cursor-pointer">
+                            <span x-show="!isBulkDeleting">Ya, Hapus Semua</span>
+                            <span x-show="isBulkDeleting" x-cloak class="flex items-center gap-2">
+                                <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                Memproses...
                             </span>
                         </button>
                     </div>

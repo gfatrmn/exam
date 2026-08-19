@@ -88,6 +88,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
 
     // Master Data Peserta
     Route::post('/peserta/import', [AdminPesertaController::class, 'import'])->name('peserta.import');
+    Route::post('/peserta/bulk-delete', [App\Http\Controllers\Admin\PesertaController::class, 'bulkDelete'])->name('peserta.bulk-delete');
     Route::post('/peserta/{peserta}/reset-password', [AdminPesertaController::class, 'resetPassword'])->name('peserta.reset-password');
     Route::resource('/peserta', AdminPesertaController::class);
 

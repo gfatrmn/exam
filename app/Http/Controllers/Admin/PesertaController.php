@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Validators\ValidationException;
@@ -100,7 +101,6 @@ class PesertaController extends Controller
 
             return redirect()->route('admin.peserta.index')
                 ->with('success', 'Data peserta berhasil diimpor secara massal.');
-
         } catch (ValidationException $e) {
             $failures = $e->failures();
             $errorMessages = [];
@@ -112,7 +112,6 @@ class PesertaController extends Controller
             return redirect()->back()
                 ->with('error', 'Gagal mengimpor data karena terdapat kesalahan validasi pada isi file:')
                 ->withErrors($errorMessages);
-
         } catch (\Exception $e) {
             return redirect()->back()
                 ->with('error', 'Terjadi kesalahan saat memproses file import: ' . $e->getMessage());
@@ -169,6 +168,46 @@ class PesertaController extends Controller
 
         return redirect()->route('admin.peserta.index')
             ->with('success', 'Data peserta berhasil dihapus.');
+    }
+
+    /**
+     * Hapus masal data peserta terpilih secara efisien dan aman.
+     */
+    public function bulkDelete(Request $request)
+    {
+        // 1. Validasi Input (Max 1000 ID per siklus untuk proteksi performa DB)
+        $validated = $request->validate([
+            'ids'   => 'required|array|min:1|max:1000',
+            'ids.*' => 'required|string|exists:peserta,id',
+        ], [
+            'ids.required' => 'Tidak ada peserta yang dipilih untuk dihapus.',
+            'ids.max'      => 'Batas maksimum hapus masal adalah 1000 peserta sekali proses.',
+            'ids.*.exists' => 'Salah satu data peserta yang dipilih tidak valid atau sudah dihapus.'
+        ]);
+
+        $ids = $validated['ids'];
+
+        try {
+            // 2. Jalankan Operasi dalam DB Transaction untuk Integritas Data
+            $deletedCount = DB::transaction(function () use ($ids) {
+                // Eksekusi Hapus Direct Massal via Single Query WHERE IN
+                return Peserta::whereIn('id', $ids)->delete();
+            });
+
+            // 3. Response AJAX JSON
+            return response()->json([
+                'success' => true,
+                'message' => "Berhasil menghapus {$deletedCount} data peserta.",
+                'deleted_count' => $deletedCount
+            ], 200);
+        } catch (\Throwable $th) {
+            Log::error('Bulk Delete Peserta Error: ' . $th->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus data peserta terpilih dari database.'
+            ], 500);
+        }
     }
 
     /**

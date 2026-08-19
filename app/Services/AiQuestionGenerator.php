@@ -13,7 +13,7 @@ class AiQuestionGenerator
     public static function generate(string $topik, string $kodeKategori, int $jumlah = 10): array
     {
         // 1. Ambil API Key dari .env atau config
-        $apiKey = env('GEMINI_API_KEY') ?: config('services.gemini.api_key');
+        $apiKey = config('services.gemini.api_key');
 
         if (empty($apiKey)) {
             Log::error('Gemini AI Error: GEMINI_API_KEY tidak terdeteksi di file .env');
