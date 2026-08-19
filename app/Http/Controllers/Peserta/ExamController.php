@@ -113,48 +113,65 @@ class ExamController extends Controller
         /** @var \App\Models\Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
+        // 1. SECURITY & DATA GUARD: Ambil attempt dengan penanganan First-or-Fail aman
         $attempt = UjianPeserta::where('ujian_id', $ujian->id)
             ->where('peserta_id', $peserta->id)
-            ->firstOrFail();
+            ->first();
 
+        // JIKA ATTEMPT DI-RESET/DIHAPUS ADMIN ATAU BELUM DIBUAT -> REDIRECT KE DASHBOARD
+        if (!$attempt || in_array($attempt->status, ['cancelled', 'assigned'])) {
+            return redirect()->route('peserta.dashboard')
+                ->with('warning', 'Sesi ujian Anda telah di-reset atau belum dimulai.');
+        }
+
+        // JIKA UJIAN SUDAH SUBMIT ATAU EXPIRED -> REDIRECT KE HALAMAN SELESAI
         if (in_array($attempt->status, ['submitted', 'expired'])) {
             return redirect()->route('peserta.ujian.selesai', $ujian->id);
         }
 
-        // Auto-Submit Jika Waktu Expired Telah Terlampaui
+        // 2. AUTO-SUBMIT EXPIRED: Jalankan jika batas waktu terlampaui
         if ($attempt->expired_at && now()->greaterThanOrEqualTo($attempt->expired_at)) {
             $this->scoringService->submitExam($attempt);
             return redirect()->route('peserta.ujian.selesai', $ujian->id);
         }
 
-        // High-Performance Eager Loading: Ambil Kolom Spesifik Saja
+        // 3. HIGH-PERFORMANCE EAGER LOADING (Optimized Field Selection & Querying)
         $ujianSoals = $attempt->ujianSoals()
+            ->select(['id', 'ujian_peserta_id', 'soal_id', 'urutan_soal'])
             ->with([
-                'soal' => function ($q) {
-                    $q->select('id', 'pertanyaan', 'gambar');
-                },
-                'soal.pilihanJawabans' => function ($q) {
-                    $q->select('id', 'soal_id', 'teks_pilihan');
-                }
+                'soal' => fn($q) => $q->select(['id', 'pertanyaan', 'gambar']),
+                'soal.pilihanJawabans' => fn($q) => $q->select(['id', 'soal_id', 'teks_pilihan'])
             ])
             ->orderBy('urutan_soal', 'asc')
             ->get();
 
-        // 1 Single Lightweight Query untuk Jawaban & Bookmark
-        $answersQuery = DB::table('jawabans')
+        // 4. FAST IN-MEMORY DATA COLLECTION (1 Query untuk Jawaban & Ragu-ragu)
+        $answersData = DB::table('jawabans')
             ->where('ujian_peserta_id', $attempt->id)
-            ->select('soal_id', 'pilihan_jawaban_id', 'is_bookmarked')
+            ->select(['soal_id', 'pilihan_jawaban_id', 'is_bookmarked'])
             ->get();
 
-        $jawabans = $answersQuery->whereNotNull('pilihan_jawaban_id')
-            ->pluck('pilihan_jawaban_id', 'soal_id')
-            ->toArray();
+        $jawabans = [];
+        $bookmarks = [];
 
-        $bookmarks = $answersQuery->where('is_bookmarked', 1)
-            ->pluck('is_bookmarked', 'soal_id')
-            ->toArray();
+        // Menggunakan loop single-pass untuk performa memory O(N) dibanding multiple query/filter
+        foreach ($answersData as $item) {
+            if ($item->pilihan_jawaban_id !== null) {
+                $jawabans[$item->soal_id] = $item->pilihan_jawaban_id;
+            }
+            if ($item->is_bookmarked) {
+                $bookmarks[$item->soal_id] = true;
+            }
+        }
 
-        return view('peserta.ujian.show', compact('peserta', 'ujian', 'attempt', 'ujianSoals', 'jawabans', 'bookmarks'));
+        return view('peserta.ujian.show', compact(
+            'peserta',
+            'ujian',
+            'attempt',
+            'ujianSoals',
+            'jawabans',
+            'bookmarks'
+        ));
     }
 
     /**
