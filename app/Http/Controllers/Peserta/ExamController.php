@@ -290,17 +290,13 @@ class ExamController extends Controller
         /** @var \App\Models\Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
-        // 🛡️ SECURITY GUARD: Wajib Cek Rilis Nilai
-        if (!$ujian->tampilkan_nilai) {
-            abort(403, 'Hasil dan nilai ujian belum dirilis oleh administrator.');
-        }
-
         $attempt = UjianPeserta::where('ujian_id', $ujian->id)
             ->where('peserta_id', $peserta->id)
             ->firstOrFail();
 
         $hasil = HasilUjian::where('ujian_peserta_id', $attempt->id)->first();
 
+        // Nilai dikirim tanpa abort, Blade view akan otomatis menangani kondisinya
         return view('peserta.ujian.selesai', compact('peserta', 'ujian', 'attempt', 'hasil'));
     }
 }
