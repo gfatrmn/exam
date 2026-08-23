@@ -42,7 +42,7 @@
     </div>
 
     <!-- STATS SUMMARY CARDS CONTAINER (2 BARIS x 3 CARD SEJAJAR) -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
 
         <!-- BARIS 1 / CARD 1: TOTAL PESERTA -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3">
@@ -87,38 +87,6 @@
                 <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">Sudah Submit</span>
                 <div class="flex items-baseline gap-1.5">
                     <p class="text-2xl font-black text-emerald-600" x-text="summary.submitted || 0"></p>
-                    <span class="text-xs font-bold text-slate-500 uppercase">Peserta</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- BARIS 2 / CARD 1: BELUM LOGIN -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-500 shrink-0 flex items-center justify-center">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
-                </svg>
-            </div>
-            <div class="space-y-0.5 overflow-hidden">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">Belum Login</span>
-                <div class="flex items-baseline gap-1.5">
-                    <p class="text-2xl font-black text-slate-600" x-text="summary.assigned || 0"></p>
-                    <span class="text-xs font-bold text-slate-500 uppercase">Peserta</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- BARIS 2 / CARD 2: WAKTU HABIS -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 shrink-0 flex items-center justify-center">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-            </div>
-            <div class="space-y-0.5 overflow-hidden">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">Waktu Habis</span>
-                <div class="flex items-baseline gap-1.5">
-                    <p class="text-2xl font-black text-amber-600" x-text="summary.expired || 0"></p>
                     <span class="text-xs font-bold text-slate-500 uppercase">Peserta</span>
                 </div>
             </div>

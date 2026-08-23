@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\PesertaController as AdminPesertaController;
 use App\Http\Controllers\Admin\SoalController;
 use App\Http\Controllers\Admin\UjianController as AdminUjianController;
+use App\Http\Controllers\Admin\SystemSettingController;
 
 use App\Http\Controllers\Auth\AuthController;
 
@@ -135,4 +136,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
         // Detail Hasil Ujian Peserta (Diposisikan paling bawah agar URL statis di atas tidak tertutup parameter wildcard {hasil})
         Route::get('/{hasil}', [AdminHasilController::class, 'show'])->name('show');
     });
+
+    Route::get('/settings', [SystemSettingController::class, 'index'])->name('settings.general');
+    Route::put('/settings', [SystemSettingController::class, 'update'])->name('settings.update');
 });
