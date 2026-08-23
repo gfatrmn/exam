@@ -7,7 +7,7 @@
 
     <div class="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-2">
         <!-- ICON BADGE -->
-        <div class="inline-flex p-3 rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-500/30 mb-2">
+        <div class="inline-flex p-3 rounded-2xl bg-brand-primary text-white shadow-lg shadow-brand-primary mb-2">
             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
             </svg>
@@ -93,7 +93,7 @@
                 <button type="submit"
                         :disabled="loading"
                         :class="loading ? 'opacity-75 cursor-not-allowed' : ''"
-                        class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+                        class="w-full py-2.5 px-4 rounded-xl bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-xs shadow-md shadow-brand-primary transition flex items-center justify-center gap-2">
 
                     <template x-if="loading">
                         <svg class="animate-spin w-4 h-4 text-white shrink-0" fill="none" viewBox="0 0 24 24">

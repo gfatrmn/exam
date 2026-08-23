@@ -370,7 +370,7 @@
 
                                 <td class="py-3.5 px-4 text-center whitespace-nowrap no-print">
                                     <button @click="openQuickModal(item)" type="button"
-                                        class="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-600 font-bold hover:bg-indigo-600 hover:text-white transition-all inline-flex items-center gap-1.5 cursor-pointer">
+                                        class="px-3 py-1.5 rounded-full bg-brand-primary-light text-brand-primary font-bold hover:bg-brand-primary hover:text-white transition-all inline-flex items-center gap-1.5 cursor-pointer">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
                                             viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -422,7 +422,7 @@
                     <div class="grid grid-cols-2 gap-3 text-center">
                         <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100">
                             <span class="text-[10px] text-slate-400 font-bold uppercase block">Nilai (%)</span>
-                            <p class="text-2xl font-black text-indigo-600 font-mono" x-text="selectedItem.nilai + '%'">
+                            <p class="text-2xl font-black text-brand-primary font-mono" x-text="selectedItem.nilai + '%'">
                             </p>
                         </div>
                         <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100">
@@ -464,7 +464,7 @@
 
                     <div class="flex items-center justify-between pt-2">
                         <a :href="selectedItem.detail_url"
-                            class="px-4 py-2 rounded-full bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700 transition-all">Lembar
+                            class="px-4 py-2 rounded-full bg-brand-primary text-white font-bold text-xs hover:bg-brand-primary-dark transition-all">Lembar
                             Evaluasi Soal →</a>
                         <button type="button" @click="quickModal = false"
                             class="px-4 py-2 rounded-full bg-slate-100 text-slate-600 font-semibold">Tutup</button>

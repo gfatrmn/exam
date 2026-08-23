@@ -188,7 +188,7 @@
 
                 <!-- TOMBOL SIMPAN -->
                 <button type="submit"
-                    class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-500/20 active:scale-[0.99] transition cursor-pointer">
+                    class="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-xs shadow-md shadow-brand-primary active:scale-[0.99] transition cursor-pointer">
                     Simpan Pengaturan
                 </button>
             </div>

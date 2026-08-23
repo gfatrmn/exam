@@ -53,6 +53,25 @@
         .bg-brand-primary { background-color: var(--brand-primary) !important; }
         .text-brand-primary { color: var(--brand-primary) !important; }
         .border-brand-primary { border-color: var(--brand-primary) !important; }
+        .ring-brand-primary { --tw-ring-color: var(--brand-primary) !important; }
+
+        .hover\:bg-brand-primary:hover { background-color: var(--brand-primary) !important; }
+        .hover\:text-brand-primary:hover { color: var(--brand-primary) !important; }
+
+        /* Brand Dark — dipakai untuk hover state tombol primary */
+        .bg-brand-primary-dark { background-color: color-mix(in srgb, var(--brand-primary) 80%, #000) !important; }
+        .hover\:bg-brand-primary-dark:hover { background-color: color-mix(in srgb, var(--brand-primary) 80%, #000) !important; }
+
+        /* Brand Light — dipakai untuk bg icon/badge ringan */
+        .bg-brand-primary-light { background-color: color-mix(in srgb, var(--brand-primary) 10%, #fff) !important; }
+        .hover\:bg-brand-primary-light:hover { background-color: color-mix(in srgb, var(--brand-primary) 15%, #fff) !important; }
+        .text-brand-primary-light { color: color-mix(in srgb, var(--brand-primary) 85%, #fff) !important; }
+
+        /* Shadow brand */
+        .shadow-brand-primary { box-shadow: 0 4px 6px -1px color-mix(in srgb, var(--brand-primary) 30%, transparent) !important; }
+
+        /* Progress bar brand */
+        .bg-brand-progress { background-color: var(--brand-primary) !important; }
 
         .bg-hero-gradient {
             background: linear-gradient(to right, var(--hero-from), var(--hero-to)) !important;

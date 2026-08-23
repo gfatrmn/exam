@@ -105,7 +105,7 @@
             <!-- BLOK KANAN: TOMBOL AKSI (ROUNDED FULL) -->
             <div class="shrink-0">
                 <button @click="openCreateModal()" type="button"
-                    class="px-5 py-2.5 rounded-full bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                    class="px-5 py-2.5 rounded-full bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-dark shadow-md shadow-brand-primary transition-all flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                     </svg>
@@ -249,7 +249,7 @@
                                         <div class="flex items-center justify-center gap-2">
                                             <!-- Tombol Edit -->
                                             <button @click="openEditModal({{ json_encode($kategori) }})" type="button"
-                                                class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white hover:shadow-md hover:shadow-indigo-500/20 transition-all duration-200 flex items-center justify-center"
+                                                class="w-8 h-8 rounded-full bg-brand-primary-light text-brand-primary hover:bg-brand-primary hover:text-white hover:shadow-md hover:shadow-brand-primary transition-all duration-200 flex items-center justify-center"
                                                 title="Edit Kategori">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
@@ -353,7 +353,7 @@
                             <button type="button" @click="createModal = false" :disabled="isCreating"
                                 class="px-5 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
                             <button type="submit" :disabled="isCreating"
-                                class="px-6 py-2.5 rounded-full bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                                class="px-6 py-2.5 rounded-full bg-brand-primary text-white font-semibold hover:bg-brand-primary-dark shadow-md shadow-brand-primary transition-all flex items-center gap-2">
                                 <span x-show="!isCreating">Simpan Kategori</span>
                                 <span x-show="isCreating" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
@@ -435,7 +435,7 @@
                             <button type="button" @click="editModal = false" :disabled="isUpdating"
                                 class="px-5 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-colors">Batal</button>
                             <button type="submit" :disabled="isUpdating"
-                                class="px-6 py-2.5 rounded-full bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                                class="px-6 py-2.5 rounded-full bg-brand-primary text-white font-semibold hover:bg-brand-primary-dark shadow-md shadow-brand-primary transition-all flex items-center gap-2">
                                 <span x-show="!isUpdating">Perbarui Kategori</span>
                                 <span x-show="isUpdating" x-cloak class="flex items-center gap-2">
                                     <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">

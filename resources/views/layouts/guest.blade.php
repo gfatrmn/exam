@@ -13,6 +13,19 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+        @php
+            $primaryColor = \App\Models\SystemSetting::get('primary_color', '#4f46e5');
+            $fixHex = fn($hex) => str_starts_with(trim($hex ?? ''), '#') ? trim($hex) : '#' . trim($hex);
+            $primaryColor = $fixHex($primaryColor);
+        @endphp
+        <style>
+            :root { --brand-primary: {{ $primaryColor }}; }
+            .bg-brand-primary { background-color: var(--brand-primary) !important; }
+            .text-brand-primary { color: var(--brand-primary) !important; }
+            .hover\:bg-brand-primary-dark:hover { background-color: color-mix(in srgb, var(--brand-primary) 80%, #000) !important; }
+            .shadow-brand-primary { box-shadow: 0 4px 6px -1px color-mix(in srgb, var(--brand-primary) 30%, transparent) !important; }
+        </style>
     </head>
     <body class="font-sans text-gray-900 antialiased">
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100">

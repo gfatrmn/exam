@@ -70,7 +70,7 @@
             </div>
 
             <div class="flex gap-2 justify-center w-full mb-2">
-                <a href="{{ route('peserta.dashboard') }}" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl transition cursor-pointer">
+                                <a href="{{ route('peserta.dashboard') }}" class="px-5 py-2 bg-brand-primary hover:bg-brand-primary-dark text-white font-semibold text-xs rounded-xl transition cursor-pointer">
                     Kembali ke Beranda
                 </a>
                 <button type="button" onclick="window.location.reload()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition cursor-pointer">
@@ -133,7 +133,7 @@
                 </div>
             </div>
 
-            <a href="{{ route('peserta.dashboard') }}" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl transition cursor-pointer mb-2">
+            <a href="{{ route('peserta.dashboard') }}" class="px-6 py-2.5 bg-brand-primary hover:bg-brand-primary-dark text-white font-semibold text-xs rounded-xl transition cursor-pointer mb-2">
                 Kembali ke Beranda
             </a>
 
@@ -192,7 +192,7 @@
                 </div>
             </div>
 
-            <a href="{{ route('peserta.dashboard') }}" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl transition cursor-pointer mb-2">
+            <a href="{{ route('peserta.dashboard') }}" class="px-6 py-2.5 bg-brand-primary hover:bg-brand-primary-dark text-white font-semibold text-xs rounded-xl transition cursor-pointer mb-2">
                 Kembali ke Beranda
             </a>
         @endif

@@ -9,6 +9,20 @@
     <!-- Tailwind CSS & Alpine.js -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    @php
+        $primaryColor = \App\Models\SystemSetting::get('primary_color', '#4f46e5');
+        $fixHex = fn($hex) => str_starts_with(trim($hex ?? ''), '#') ? trim($hex) : '#' . trim($hex);
+        $primaryColor = $fixHex($primaryColor);
+    @endphp
+    <style>
+        :root { --brand-primary: {{ $primaryColor }}; }
+        .bg-brand-primary { background-color: var(--brand-primary) !important; }
+        .text-brand-primary { color: var(--brand-primary) !important; }
+        .hover\:bg-brand-primary-dark:hover { background-color: color-mix(in srgb, var(--brand-primary) 80%, #000) !important; }
+        .bg-brand-primary-light { background-color: color-mix(in srgb, var(--brand-primary) 10%, #fff) !important; }
+        .shadow-brand-primary { box-shadow: 0 4px 6px -1px color-mix(in srgb, var(--brand-primary) 30%, transparent) !important; }
+    </style>
 </head>
 <body class="bg-white font-sans antialiased text-slate-800 selection:bg-indigo-500 selection:text-white">
 
@@ -22,7 +36,7 @@
         <!-- HEADER PORTAL -->
         <div class="space-y-3">
             <div class="inline-flex items-center gap-2.5">
-                <div class="p-2.5 rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-500/30">
+                <div class="p-2.5 rounded-2xl bg-brand-primary text-white shadow-md shadow-brand-primary">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
                     </svg>
@@ -114,7 +128,7 @@
                 <button type="submit"
                         :disabled="loading"
                         :class="loading ? 'opacity-75 cursor-not-allowed' : 'hover:bg-indigo-700 hover:shadow-indigo-500/30'"
-                        class="w-full py-3 px-4 rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-md shadow-indigo-500/20 transition duration-150 flex items-center justify-center gap-2 cursor-pointer">
+                        class="w-full py-3 px-4 rounded-xl bg-brand-primary text-white font-bold text-xs shadow-md shadow-brand-primary transition duration-150 flex items-center justify-center gap-2 cursor-pointer">
 
                     <template x-if="loading">
                         <svg class="animate-spin w-4 h-4 text-white shrink-0" fill="none" viewBox="0 0 24 24">

@@ -163,7 +163,7 @@
                             <!-- Progress Bar -->
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <div class="w-28 bg-slate-100 rounded-full h-2 mx-auto overflow-hidden border border-slate-200/60 p-0.5">
-                                    <div class="bg-indigo-600 h-full rounded-full transition-all" :style="'width: ' + item.progress_percent + '%'"></div>
+                                    <div class="bg-brand-progress h-full rounded-full transition-all" :style="'width: ' + item.progress_percent + '%'"></div>
                                 </div>
                                 <span class="text-[10px] text-slate-500 font-semibold mt-1 block" x-text="item.jumlah_dijawab + ' / ' + item.total_soal + ' Soal (' + item.progress_percent + '%)'"></span>
                             </td>
@@ -184,7 +184,7 @@
                             <!-- Aksi Admin -->
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <div class="flex items-center justify-center gap-1.5">
-                                    <button @click="openExtModal(item)" type="button" class="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-600 font-bold hover:bg-indigo-600 hover:text-white transition-all cursor-pointer" title="+ Waktu">
+                                    <button @click="openExtModal(item)" type="button" class="px-3 py-1.5 rounded-full bg-brand-primary-light text-brand-primary font-bold hover:bg-brand-primary hover:text-white transition-all cursor-pointer" title="+ Waktu">
                                         + Waktu
                                     </button>
                                     <button @click="openResetModal(item)" type="button" class="px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 font-bold hover:bg-rose-600 hover:text-white transition-all cursor-pointer" title="Reset Attempt">
@@ -241,7 +241,7 @@
 
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="extModal = false" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-xs cursor-pointer">Batal</button>
-                    <button type="button" @click="submitExt()" class="px-5 py-2.5 rounded-full bg-indigo-600 text-white font-bold text-xs shadow-md shadow-indigo-500/20 cursor-pointer">Tambah Waktu</button>
+                    <button type="button" @click="submitExt()" class="px-5 py-2.5 rounded-full bg-brand-primary text-white font-bold text-xs shadow-md shadow-brand-primary cursor-pointer">Tambah Waktu</button>
                 </div>
             </div>
         </div>

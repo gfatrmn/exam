@@ -175,7 +175,7 @@
                     Batal
                 </a>
                 <button type="submit" :disabled="isSubmitting"
-                    class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2 cursor-pointer">
+                    class="px-5 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-dark shadow-md shadow-brand-primary transition-all flex items-center gap-2 cursor-pointer">
                     <span x-show="!isSubmitting">Perbarui Soal</span>
                     <span x-show="isSubmitting" x-cloak class="flex items-center gap-2">
                         <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
