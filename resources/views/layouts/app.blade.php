@@ -77,6 +77,14 @@
         .hover\:bg-brand-primary-light:hover { background-color: color-mix(in srgb, var(--brand-primary) 15%, #fff) !important; }
         .text-brand-primary-light { color: color-mix(in srgb, var(--brand-primary) 85%, #fff) !important; }
 
+        /* PERBAIKAN KHUSUS HOVER IKON SVG UNTUK TOMBOL ACTION TABLE */
+        .hover\:text-white:hover,
+        .hover\:text-white:hover svg,
+        .hover\:text-white:hover path {
+            color: #ffffff !important;
+            stroke: #ffffff !important;
+        }
+
         /* Shadow brand */
         .shadow-brand-primary { box-shadow: 0 4px 6px -1px color-mix(in srgb, var(--brand-primary) 30%, transparent) !important; }
 
