@@ -140,7 +140,7 @@
                             </div>
                         @endif
 
-                        <span class="font-bold text-sm tracking-wide block leading-snug truncate {{ $sidebarTheme === 'light' ? 'text-slate-900' : 'text-slate-100' }}">
+                        <span class="font-bold text-lg tracking-wide block leading-snug truncate {{ $sidebarTheme === 'light' ? 'text-slate-900' : 'text-slate-100' }}">
                             {{ e($appName) }}
                         </span>
                     </a>
@@ -217,7 +217,7 @@
                         Hasil &amp; Ranking
                     </a>
 
-                    <div class="pt-3 px-3 pb-1 text-xs font-semibold tracking-wider text-slate-400 uppercase">Pengaturan Sistem</div>
+                    <div class="pt-3 px-3 pb-1 text-xs font-semibold tracking-wider text-slate-400 uppercase">Pengaturan &amp; Pemeliharaan</div>
 
                     <a href="{{ route('admin.settings.general') }}"
                         class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-md font-medium transition-colors {{ request()->routeIs('admin.settings.*') ? 'bg-brand-primary text-white shadow-sm' : ($sidebarTheme === 'light' ? 'hover:bg-slate-100 hover:text-slate-900' : 'hover:bg-slate-800/60 hover:text-slate-100') }}">
@@ -226,6 +226,30 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
                         Pengaturan Umum
+                    </a>
+
+                    <a href="{{ route('admin.users.index') }}"
+                        class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-md font-medium transition-colors {{ request()->routeIs('admin.users.*') ? 'bg-brand-primary text-white shadow-sm' : ($sidebarTheme === 'light' ? 'hover:bg-slate-100 hover:text-slate-900' : 'hover:bg-slate-800/60 hover:text-slate-100') }}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        Manajemen User Admin
+                    </a>
+
+                    <a href="{{ route('admin.backup.index') }}"
+                        class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-md font-medium transition-colors {{ request()->routeIs('admin.backup.*') ? 'bg-brand-primary text-white shadow-sm' : ($sidebarTheme === 'light' ? 'hover:bg-slate-100 hover:text-slate-900' : 'hover:bg-slate-800/60 hover:text-slate-100') }}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        Backup &amp; Restore DB
+                    </a>
+
+                    <a href="{{ route('admin.audit-logs.index') }}"
+                        class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-md font-medium transition-colors {{ request()->routeIs('admin.audit-logs.*') ? 'bg-brand-primary text-white shadow-sm' : ($sidebarTheme === 'light' ? 'hover:bg-slate-100 hover:text-slate-900' : 'hover:bg-slate-800/60 hover:text-slate-100') }}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Audit Log Aktivitas
                     </a>
 
                 </div>

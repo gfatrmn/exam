@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\HasilUjian;
 use App\Models\Ujian;
-use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,23 +47,29 @@ class HasilUjianController extends Controller
         try {
             $ujian = Ujian::findOrFail((int) $id);
 
-            $newStatus = !$ujian->tampilkan_nilai;
+            $newStatus = ! $ujian->tampilkan_nilai;
             $ujian->tampilkan_nilai = $newStatus;
             $ujian->save();
 
             $statusText = $newStatus ? 'dirilis ke peserta' : 'disembunyikan (terkunci)';
 
+            AuditLog::log(
+                'ujian.toggle_tampilkan_nilai',
+                "Status rilis nilai ujian '{$ujian->judul}' diubah menjadi: ".($newStatus ? 'Dirilis' : 'Terkunci'),
+                ['ujian_id' => $ujian->id, 'tampilkan_nilai' => $newStatus]
+            );
+
             return response()->json([
-                'success'         => true,
+                'success' => true,
                 'tampilkan_nilai' => (bool) $newStatus,
-                'message'         => "Nilai ujian '{$ujian->judul}' berhasil {$statusText}.",
+                'message' => "Nilai ujian '{$ujian->judul}' berhasil {$statusText}.",
             ]);
         } catch (\Throwable $e) {
-            Log::error("ERROR TOGGLE RILIS NILAI: " . $e->getMessage());
+            Log::error('ERROR TOGGLE RILIS NILAI: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengubah status rilis nilai: ' . $e->getMessage(),
+                'message' => 'Gagal mengubah status rilis nilai: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -73,8 +80,8 @@ class HasilUjianController extends Controller
     public function bulkUpdateStatus(Request $request): JsonResponse
     {
         $request->validate([
-            'ids'    => 'required|array|min:1',
-            'ids.*'  => 'integer|exists:hasil_ujians,id',
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer|exists:hasil_ujians,id',
             'status' => 'required|in:lulus,tidak_lulus',
         ]);
 
@@ -85,24 +92,30 @@ class HasilUjianController extends Controller
             DB::transaction(function () use ($ids, $status) {
                 HasilUjian::whereIn('id', $ids)
                     ->update([
-                        'status'     => $status,
+                        'status' => $status,
                         'updated_at' => now(),
                     ]);
             });
 
             $totalUpdated = count($ids);
-            $statusLabel  = $status === 'lulus' ? 'LULUS' : 'TIDAK LULUS';
+            $statusLabel = $status === 'lulus' ? 'LULUS' : 'TIDAK LULUS';
+
+            AuditLog::log(
+                'hasil.bulk_update_status',
+                "Mengubah status kelulusan {$totalUpdated} peserta menjadi ".strtoupper($statusLabel),
+                ['count' => $totalUpdated, 'status' => $status]
+            );
 
             return response()->json([
                 'success' => true,
                 'message' => "Berhasil mengubah status {$totalUpdated} peserta menjadi {$statusLabel}.",
             ]);
         } catch (\Throwable $e) {
-            Log::error("ERROR BULK UPDATE HASIL STATUS: " . $e->getMessage());
+            Log::error('ERROR BULK UPDATE HASIL STATUS: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal memperbarui status peserta secara massal: ' . $e->getMessage(),
+                'message' => 'Gagal memperbarui status peserta secara massal: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -113,15 +126,15 @@ class HasilUjianController extends Controller
     private function getRealtimeData($selectedUjianId, string $search, string $status): JsonResponse
     {
         try {
-            if (!$selectedUjianId) {
+            if (! $selectedUjianId) {
                 return response()->json([
-                    'data'          => [],
+                    'data' => [],
                     'total_peserta' => 0,
-                    'total_lulus'   => 0,
-                    'rata_rata'     => '0.0',
+                    'total_lulus' => 0,
+                    'rata_rata' => '0.0',
                     'passing_grade' => 70,
-                    'is_published'  => false,
-                    'pagination'    => ''
+                    'is_published' => false,
+                    'pagination' => '',
                 ]);
             }
 
@@ -130,7 +143,7 @@ class HasilUjianController extends Controller
             $query = HasilUjian::with([
                 'ujianPeserta:id,ujian_id,peserta_id,status,fullscreen_exit_count,tab_switch_count,window_blur_count,started_at,submitted_at',
                 'ujianPeserta.peserta:id,nama_lengkap,nomor_peserta,asal_instansi',
-                'ujianPeserta.ujian:id,passing_grade,tampilkan_nilai'
+                'ujianPeserta.ujian:id,passing_grade,tampilkan_nilai',
             ])
                 ->whereHas('ujianPeserta', function ($q) use ($selectedUjianId) {
                     $q->where('ujian_id', $selectedUjianId)
@@ -143,7 +156,7 @@ class HasilUjianController extends Controller
             }
 
             // Filtering pencarian aman dari SQL Injection
-            if (!empty($search)) {
+            if (! empty($search)) {
                 $escapedSearch = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $search);
                 $query->whereHas('ujianPeserta.peserta', function ($q) use ($escapedSearch) {
                     $q->where('nama_lengkap', 'like', "%{$escapedSearch}%")
@@ -159,8 +172,8 @@ class HasilUjianController extends Controller
                 AVG(nilai) as rata_rata
             ")->first();
 
-            $totalPeserta  = (int) ($stats->total_peserta ?? 0);
-            $totalLulus    = (int) ($stats->total_lulus ?? 0);
+            $totalPeserta = (int) ($stats->total_peserta ?? 0);
+            $totalLulus = (int) ($stats->total_lulus ?? 0);
             $rataRataNilai = number_format((float) ($stats->rata_rata ?? 0), 1, '.', '');
 
             $hasil = $query->orderBy('nilai', 'desc')
@@ -168,13 +181,13 @@ class HasilUjianController extends Controller
                 ->paginate(15);
 
             $currentPage = $hasil->currentPage();
-            $perPage     = $hasil->perPage();
+            $perPage = $hasil->perPage();
 
             $formattedData = collect($hasil->items())->map(function ($item, $index) use ($currentPage, $perPage) {
-                $peserta      = $item->ujianPeserta->peserta ?? null;
+                $peserta = $item->ujianPeserta->peserta ?? null;
                 $ujianPeserta = $item->ujianPeserta ?? null;
 
-                $rank    = (($currentPage - 1) * $perPage) + $index + 1;
+                $rank = (($currentPage - 1) * $perPage) + $index + 1;
                 $isLulus = strtolower($item->status ?? '') === 'lulus';
 
                 $totalPelanggaran = 0;
@@ -190,7 +203,7 @@ class HasilUjianController extends Controller
 
                 if ($waktuMulai && $waktuSelesai) {
                     $start = Carbon::parse($waktuMulai);
-                    $end   = Carbon::parse($waktuSelesai);
+                    $end = Carbon::parse($waktuSelesai);
                     $totalDetik = abs((int) $start->diffInSeconds($end));
                 } else {
                     $totalDetik = abs((int) ($item->durasi_pengerjaan ?? 0));
@@ -201,43 +214,43 @@ class HasilUjianController extends Controller
                 $formattedDurasi = "{$menit} mnt {$detik} dtk";
 
                 return [
-                    'id'                => $item->id,
-                    'rank'              => $rank,
-                    'nama'              => e($peserta->nama_lengkap ?? 'Peserta'),
-                    'nomor'             => e($peserta->nomor_peserta ?? '-'),
-                    'instansi'          => e($peserta->asal_instansi ?? 'Umum'),
-                    'jumlah_benar'      => (int) $item->jumlah_benar,
-                    'jumlah_salah'      => (int) $item->jumlah_salah,
-                    'jumlah_kosong'     => (int) $item->jumlah_kosong,
+                    'id' => $item->id,
+                    'rank' => $rank,
+                    'nama' => e($peserta->nama_lengkap ?? 'Peserta'),
+                    'nomor' => e($peserta->nomor_peserta ?? '-'),
+                    'instansi' => e($peserta->asal_instansi ?? 'Umum'),
+                    'jumlah_benar' => (int) $item->jumlah_benar,
+                    'jumlah_salah' => (int) $item->jumlah_salah,
+                    'jumlah_kosong' => (int) $item->jumlah_kosong,
                     'total_pelanggaran' => $totalPelanggaran,
                     'detail_pelanggaran' => [
                         'exit_fullscreen' => (int) ($ujianPeserta->fullscreen_exit_count ?? 0),
-                        'tab_switch'      => (int) ($ujianPeserta->tab_switch_count ?? 0),
-                        'window_blur'     => (int) ($ujianPeserta->window_blur_count ?? 0),
+                        'tab_switch' => (int) ($ujianPeserta->tab_switch_count ?? 0),
+                        'window_blur' => (int) ($ujianPeserta->window_blur_count ?? 0),
                     ],
-                    'nilai'             => number_format((float) $item->nilai, 1, '.', ''),
-                    'status'            => strtolower($item->status ?? 'tidak_lulus'),
-                    'is_lulus'          => $isLulus,
-                    'durasi'            => $formattedDurasi,
-                    'detail_url'        => route('admin.hasil.show', $item->id)
+                    'nilai' => number_format((float) $item->nilai, 1, '.', ''),
+                    'status' => strtolower($item->status ?? 'tidak_lulus'),
+                    'is_lulus' => $isLulus,
+                    'durasi' => $formattedDurasi,
+                    'detail_url' => route('admin.hasil.show', $item->id),
                 ];
             });
 
             return response()->json([
-                'data'          => $formattedData,
+                'data' => $formattedData,
                 'total_peserta' => $totalPeserta,
-                'total_lulus'   => $totalLulus,
-                'rata_rata'     => $rataRataNilai,
+                'total_lulus' => $totalLulus,
+                'rata_rata' => $rataRataNilai,
                 'passing_grade' => number_format((float) ($currentUjian->passing_grade ?? 70), 0),
-                'is_published'  => (bool) ($currentUjian->tampilkan_nilai ?? false),
-                'pagination'    => (string) $hasil->links()
+                'is_published' => (bool) ($currentUjian->tampilkan_nilai ?? false),
+                'pagination' => (string) $hasil->links(),
             ]);
         } catch (\Throwable $e) {
-            Log::error("ERROR FETCH REALTIME HASIL UJIAN: " . $e->getMessage());
+            Log::error('ERROR FETCH REALTIME HASIL UJIAN: '.$e->getMessage());
 
             return response()->json([
-                'error'   => true,
-                'message' => 'Gagal mengambil data hasil ujian: ' . $e->getMessage()
+                'error' => true,
+                'message' => 'Gagal mengambil data hasil ujian: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -251,7 +264,7 @@ class HasilUjianController extends Controller
             'ujianPeserta.peserta',
             'ujianPeserta.ujian:id,judul,passing_grade,durasi_menit,tampilkan_nilai',
             'ujianPeserta.jawabans.soal.pilihanJawabans',
-            'ujianPeserta.jawabans.pilihanJawaban'
+            'ujianPeserta.jawabans.pilihanJawaban',
         ])->findOrFail($id);
 
         $pesertaId = $attempt->ujianPeserta->peserta_id;
@@ -271,7 +284,7 @@ class HasilUjianController extends Controller
                 'ujianPeserta.peserta',
                 'ujianPeserta.ujian:id,judul,passing_grade,durasi_menit,tampilkan_nilai',
                 'ujianPeserta.jawabans.soal.pilihanJawabans',
-                'ujianPeserta.jawabans.pilihanJawaban'
+                'ujianPeserta.jawabans.pilihanJawaban',
             ])->findOrFail($targetHasilId);
         }
 
@@ -284,11 +297,11 @@ class HasilUjianController extends Controller
     public function exportPdf(Request $request)
     {
         $ujianId = $request->get('ujian_id');
-        $ujian   = Ujian::findOrFail($ujianId);
+        $ujian = Ujian::findOrFail($ujianId);
 
         $attempts = HasilUjian::with([
             'ujianPeserta:id,ujian_id,peserta_id,fullscreen_exit_count,tab_switch_count,window_blur_count',
-            'ujianPeserta.peserta:id,nama_lengkap,nomor_peserta,asal_instansi'
+            'ujianPeserta.peserta:id,nama_lengkap,nomor_peserta,asal_instansi',
         ])
             ->whereHas('ujianPeserta', function ($q) use ($ujianId) {
                 $q->where('ujian_id', $ujianId)
@@ -299,9 +312,9 @@ class HasilUjianController extends Controller
             ->get();
 
         return view('admin.hasil.pdf', [
-            'ujian'    => $ujian,
+            'ujian' => $ujian,
             'attempts' => $attempts,
-            'tanggal'  => now()->translatedFormat('d F Y')
+            'tanggal' => now()->translatedFormat('d F Y'),
         ]);
     }
 
@@ -311,13 +324,13 @@ class HasilUjianController extends Controller
     public function exportExcel(Request $request): StreamedResponse
     {
         $ujianId = $request->get('ujian_id');
-        $ujian   = Ujian::findOrFail($ujianId);
+        $ujian = Ujian::findOrFail($ujianId);
 
-        $filename = "Hasil_Ujian_" . Str::slug($ujian->judul) . "_" . date('Ymd_His') . ".csv";
+        $filename = 'Hasil_Ujian_'.Str::slug($ujian->judul).'_'.date('Ymd_His').'.csv';
 
         $response = new StreamedResponse(function () use ($ujianId, $ujian) {
             $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF");
+            fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
                 'Rank',
@@ -334,14 +347,14 @@ class HasilUjianController extends Controller
                 'Durasi Pengerjaan',
                 'Nilai (%)',
                 'Passing Grade',
-                'Status'
+                'Status',
             ]);
 
             $rank = 0;
 
             HasilUjian::with([
                 'ujianPeserta:id,ujian_id,peserta_id,fullscreen_exit_count,tab_switch_count,window_blur_count,started_at,submitted_at',
-                'ujianPeserta.peserta:id,nama_lengkap,nomor_peserta,asal_instansi'
+                'ujianPeserta.peserta:id,nama_lengkap,nomor_peserta,asal_instansi',
             ])
                 ->whereHas('ujianPeserta', function ($q) use ($ujianId) {
                     $q->where('ujian_id', $ujianId)
@@ -352,12 +365,12 @@ class HasilUjianController extends Controller
                 ->chunk(500, function ($attempts) use ($handle, $ujian, &$rank) {
                     foreach ($attempts as $item) {
                         $rank++;
-                        $peserta      = $item->ujianPeserta->peserta ?? null;
+                        $peserta = $item->ujianPeserta->peserta ?? null;
                         $ujianPeserta = $item->ujianPeserta ?? null;
 
-                        $tabSwitch    = (int) ($ujianPeserta->tab_switch_count ?? 0);
-                        $exitFS       = (int) ($ujianPeserta->fullscreen_exit_count ?? 0);
-                        $windowBlur   = (int) ($ujianPeserta->window_blur_count ?? 0);
+                        $tabSwitch = (int) ($ujianPeserta->tab_switch_count ?? 0);
+                        $exitFS = (int) ($ujianPeserta->fullscreen_exit_count ?? 0);
+                        $windowBlur = (int) ($ujianPeserta->window_blur_count ?? 0);
                         $totalPelanggaran = $tabSwitch + $exitFS + $windowBlur;
 
                         $waktuMulai = $item->waktu_mulai ?? ($ujianPeserta->started_at ?? null);
@@ -365,7 +378,7 @@ class HasilUjianController extends Controller
 
                         if ($waktuMulai && $waktuSelesai) {
                             $start = Carbon::parse($waktuMulai);
-                            $end   = Carbon::parse($waktuSelesai);
+                            $end = Carbon::parse($waktuSelesai);
                             $totalDetik = abs((int) $start->diffInSeconds($end));
                         } else {
                             $totalDetik = abs((int) ($item->durasi_pengerjaan ?? 0));
@@ -383,14 +396,14 @@ class HasilUjianController extends Controller
                             $item->jumlah_benar,
                             $item->jumlah_salah,
                             $item->jumlah_kosong,
-                            $tabSwitch . 'x',
-                            $exitFS . 'x',
-                            $windowBlur . 'x',
-                            $totalPelanggaran . 'x',
+                            $tabSwitch.'x',
+                            $exitFS.'x',
+                            $windowBlur.'x',
+                            $totalPelanggaran.'x',
                             $durasiTxt,
                             number_format((float) $item->nilai, 2, '.', ''),
-                            $ujian->passing_grade . '%',
-                            strtoupper($item->status ?? 'TIDAK LULUS')
+                            $ujian->passing_grade.'%',
+                            strtoupper($item->status ?? 'TIDAK LULUS'),
                         ]);
                     }
                 });
@@ -399,7 +412,7 @@ class HasilUjianController extends Controller
         });
 
         $response->headers->set('Content-Type', 'text/csv; charset=utf-8');
-        $response->headers->set('Content-Disposition', 'attachment; filename="' . $filename . '"');
+        $response->headers->set('Content-Disposition', 'attachment; filename="'.$filename.'"');
 
         return $response;
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,6 +70,11 @@ class SystemSettingController extends Controller
             SystemSetting::set('app_favicon', $request->file('app_favicon')->store('settings', 'public'));
         }
 
+        AuditLog::log(
+            'setting.update',
+            'Mengubah konfigurasi identitas portal & warna tema'
+        );
+
         return redirect()->back()->with('success', 'Pengaturan umum dan warna tema berhasil diperbarui.');
     }
 
@@ -106,13 +112,21 @@ class SystemSettingController extends Controller
             Cache::forget("system_setting.{$key}");
         }
 
+        AuditLog::log(
+            'setting.reset',
+            'Mereset pengaturan sistem dan warna tema ke default pabrik'
+        );
+
         return redirect()->back()->with('success', 'Pengaturan sistem & cache berhasil dikembalikan ke posisi default.');
     }
 
     private function sanitizeHex(?string $hex): ?string
     {
-        if (!$hex) return $hex;
+        if (! $hex) {
+            return $hex;
+        }
         $hex = trim($hex);
-        return str_starts_with($hex, '#') ? $hex : '#' . $hex;
+
+        return str_starts_with($hex, '#') ? $hex : '#'.$hex;
     }
 }

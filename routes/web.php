@@ -1,16 +1,18 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DatabaseBackupController;
 use App\Http\Controllers\Admin\HasilUjianController as AdminHasilController;
 use App\Http\Controllers\Admin\KategoriSoalController;
 use App\Http\Controllers\Admin\MonitoringController;
+use App\Http\Controllers\Admin\PesertaController;
 use App\Http\Controllers\Admin\PesertaController as AdminPesertaController;
 use App\Http\Controllers\Admin\SoalController;
-use App\Http\Controllers\Admin\UjianController as AdminUjianController;
 use App\Http\Controllers\Admin\SystemSettingController;
-
+use App\Http\Controllers\Admin\UjianController as AdminUjianController;
 use App\Http\Controllers\Auth\AuthController;
-
 use App\Http\Controllers\Peserta\DashboardController as PesertaDashboardController;
 use App\Http\Controllers\Peserta\ExamController as PesertaExamController;
 use Illuminate\Support\Facades\Route;
@@ -33,7 +35,6 @@ Route::middleware(['guest:web', 'guest:peserta'])->group(function () {
 
 // Logout Universal (Mencakup Guard Admin & Peserta)
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-
 
 /*
 |--------------------------------------------------------------------------
@@ -73,7 +74,6 @@ Route::prefix('peserta')->name('peserta.')->middleware(['auth:peserta'])->group(
     });
 });
 
-
 /*
 |--------------------------------------------------------------------------
 | 3. AREA ADMIN (PROTECTED: auth:web)
@@ -89,7 +89,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
 
     // Master Data Peserta
     Route::post('/peserta/import', [AdminPesertaController::class, 'import'])->name('peserta.import');
-    Route::post('/peserta/bulk-delete', [App\Http\Controllers\Admin\PesertaController::class, 'bulkDelete'])->name('peserta.bulk-delete');
+    Route::post('/peserta/bulk-delete', [PesertaController::class, 'bulkDelete'])->name('peserta.bulk-delete');
     Route::post('/peserta/{peserta}/reset-password', [AdminPesertaController::class, 'resetPassword'])->name('peserta.reset-password');
     Route::resource('/peserta', AdminPesertaController::class);
 
@@ -142,4 +142,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
         Route::put('/', [SystemSettingController::class, 'update'])->name('update');
         Route::post('/reset', [SystemSettingController::class, 'reset'])->name('reset');
     });
+
+    // Manajemen User Admin (System Maintenance)
+    Route::resource('/users', AdminUserController::class)->except(['create', 'show', 'edit']);
+
+    // Backup & Restore Database
+    Route::prefix('backup')->name('backup.')->group(function () {
+        Route::get('/', [DatabaseBackupController::class, 'index'])->name('index');
+        Route::get('/download', [DatabaseBackupController::class, 'download'])->name('download');
+        Route::post('/restore', [DatabaseBackupController::class, 'restore'])->name('restore');
+    });
+
+    // Audit Log & Activity Tracking
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 });

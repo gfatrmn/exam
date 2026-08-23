@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\KategoriSoal;
 use App\Models\Peserta;
 use App\Models\Soal;
@@ -25,7 +26,7 @@ class UjianController extends Controller
 
         $ujians = Ujian::with(['kategori'])
             ->withCount(['ujianPesertas'])
-            ->when(!empty($search), function ($query) use ($search) {
+            ->when(! empty($search), function ($query) use ($search) {
                 $query->where(DB::raw('LOWER(judul)'), 'like', "%{$search}%");
             })
             ->latest('id')
@@ -41,6 +42,7 @@ class UjianController extends Controller
     public function create(): View
     {
         $kategoris = KategoriSoal::where('is_active', true)->get();
+
         return view('admin.ujian.create', compact('kategoris'));
     }
 
@@ -52,24 +54,24 @@ class UjianController extends Controller
         // 1. Validasi Input dengan Pesan Kustom & Handling Datetime-Local
         $validated = $request->validate([
             'kategori_soal_id' => ['required', 'exists:kategori_soals,id'],
-            'judul'            => ['required', 'string', 'max:255'],
-            'deskripsi'        => ['nullable', 'string'],
-            'durasi_menit'     => ['required', 'integer', 'min:5', 'max:360'],
-            'jumlah_soal'      => ['required', 'integer', 'min:1'],
-            'passing_grade'    => ['required', 'numeric', 'min:0', 'max:100'],
-            'waktu_mulai'      => ['required', 'date'],
-            'waktu_selesai'    => ['required', 'date', 'after:waktu_mulai'],
-            'is_random_soal'   => ['nullable', 'boolean'],
-            'is_random_opsi'   => ['nullable', 'boolean'],
-            'assign_all'       => ['nullable', 'boolean'],
+            'judul' => ['required', 'string', 'max:255'],
+            'deskripsi' => ['nullable', 'string'],
+            'durasi_menit' => ['required', 'integer', 'min:5', 'max:360'],
+            'jumlah_soal' => ['required', 'integer', 'min:1'],
+            'passing_grade' => ['required', 'numeric', 'min:0', 'max:100'],
+            'waktu_mulai' => ['required', 'date'],
+            'waktu_selesai' => ['required', 'date', 'after:waktu_mulai'],
+            'is_random_soal' => ['nullable', 'boolean'],
+            'is_random_opsi' => ['nullable', 'boolean'],
+            'assign_all' => ['nullable', 'boolean'],
         ], [
             'kategori_soal_id.required' => 'Pilih kategori bank soal terlebih dahulu.',
-            'judul.required'            => 'Judul ujian wajib diisi.',
-            'durasi_menit.required'     => 'Durasi pengerjaan wajib diisi.',
-            'jumlah_soal.required'      => 'Jumlah soal wajib diisi.',
-            'waktu_mulai.required'      => 'Waktu mulai akses ujian wajib diisi.',
-            'waktu_selesai.required'    => 'Waktu selesai akses ujian wajib diisi.',
-            'waktu_selesai.after'       => 'Waktu selesai harus lebih lambat daripada waktu mulai.',
+            'judul.required' => 'Judul ujian wajib diisi.',
+            'durasi_menit.required' => 'Durasi pengerjaan wajib diisi.',
+            'jumlah_soal.required' => 'Jumlah soal wajib diisi.',
+            'waktu_mulai.required' => 'Waktu mulai akses ujian wajib diisi.',
+            'waktu_selesai.required' => 'Waktu selesai akses ujian wajib diisi.',
+            'waktu_selesai.after' => 'Waktu selesai harus lebih lambat daripada waktu mulai.',
         ]);
 
         // 2. Validasi Ketersediaan Jumlah Soal di Bank Soal Kategori terpilih
@@ -95,19 +97,25 @@ class UjianController extends Controller
 
                     foreach ($pesertaIds as $pesertaId) {
                         $insertData[] = [
-                            'ujian_id'      => $ujian->id,
-                            'peserta_id'    => $pesertaId,
-                            'status'        => 'assigned',
-                            'created_at'    => $now,
-                            'updated_at'    => $now,
+                            'ujian_id' => $ujian->id,
+                            'peserta_id' => $pesertaId,
+                            'status' => 'assigned',
+                            'created_at' => $now,
+                            'updated_at' => $now,
                         ];
                     }
 
-                    if (!empty($insertData)) {
+                    if (! empty($insertData)) {
                         UjianPeserta::insert($insertData);
                     }
                 }
             });
+
+            AuditLog::log(
+                'ujian.create',
+                "Membuat jadwal ujian baru: {$validated['judul']}",
+                ['kategori_id' => $validated['kategori_soal_id'], 'waktu_mulai' => $validated['waktu_mulai'], 'waktu_selesai' => $validated['waktu_selesai']]
+            );
 
             return redirect()->route('admin.ujian.index')
                 ->with('success', 'Jadwal ujian berhasil dikonfigurasi dan disimpan.');
@@ -115,7 +123,7 @@ class UjianController extends Controller
         } catch (\Exception $e) {
             return redirect()->back()
                 ->withInput()
-                ->with('error', 'Terjadi kesalahan sistem saat menyimpan data: ' . $e->getMessage());
+                ->with('error', 'Terjadi kesalahan sistem saat menyimpan data: '.$e->getMessage());
         }
     }
 
@@ -139,15 +147,15 @@ class UjianController extends Controller
 
         $validated = $request->validate([
             'kategori_soal_id' => ['required', 'exists:kategori_soals,id'],
-            'judul'            => ['required', 'string', 'max:255'],
-            'deskripsi'        => ['nullable', 'string'],
-            'durasi_menit'     => ['required', 'integer', 'min:5', 'max:360'],
-            'jumlah_soal'      => ['required', 'integer', 'min:1'],
-            'passing_grade'    => ['required', 'numeric', 'min:0', 'max:100'],
-            'waktu_mulai'      => ['required', 'date'],
-            'waktu_selesai'    => ['required', 'date', 'after:waktu_mulai'],
-            'is_random_soal'   => ['nullable', 'boolean'],
-            'is_random_opsi'   => ['nullable', 'boolean'],
+            'judul' => ['required', 'string', 'max:255'],
+            'deskripsi' => ['nullable', 'string'],
+            'durasi_menit' => ['required', 'integer', 'min:5', 'max:360'],
+            'jumlah_soal' => ['required', 'integer', 'min:1'],
+            'passing_grade' => ['required', 'numeric', 'min:0', 'max:100'],
+            'waktu_mulai' => ['required', 'date'],
+            'waktu_selesai' => ['required', 'date', 'after:waktu_mulai'],
+            'is_random_soal' => ['nullable', 'boolean'],
+            'is_random_opsi' => ['nullable', 'boolean'],
         ]);
 
         $availableQuestions = Soal::where('kategori_soal_id', $validated['kategori_soal_id'])->count();
@@ -166,6 +174,12 @@ class UjianController extends Controller
             Cache::put("ujian_config_{$ujian->id}", $ujian, now()->addHours(12));
         }
 
+        AuditLog::log(
+            'ujian.update',
+            "Mengubah jadwal/konfigurasi ujian: {$ujian->judul}",
+            ['ujian_id' => $ujian->id, 'judul' => $ujian->judul]
+        );
+
         return redirect()->route('admin.ujian.index')
             ->with('success', 'Konfigurasi jadwal ujian berhasil diperbarui.');
     }
@@ -176,7 +190,7 @@ class UjianController extends Controller
     public function togglePublish(int|string $id): RedirectResponse
     {
         $ujian = Ujian::findOrFail((int) $id);
-        $newStatus = !$ujian->is_published;
+        $newStatus = ! $ujian->is_published;
 
         $ujian->update(['is_published' => $newStatus]);
 
@@ -187,6 +201,12 @@ class UjianController extends Controller
             Cache::forget("ujian_config_{$ujian->id}");
             $msg = 'Ujian DITARIK kembali (Unpublished).';
         }
+
+        AuditLog::log(
+            'ujian.toggle_publish',
+            "Mengubah status publikasi ujian '{$ujian->judul}' menjadi: ".($newStatus ? 'Published' : 'Draft'),
+            ['ujian_id' => $ujian->id, 'is_published' => $newStatus]
+        );
 
         return redirect()->route('admin.ujian.index')->with('success', $msg);
     }
@@ -203,10 +223,19 @@ class UjianController extends Controller
                 ->with('error', 'Gagal menghapus! Masih ada peserta yang sedang mengerjakan ujian ini.');
         }
 
+        $judul = $ujian->judul;
+        $idUjian = $ujian->id;
+
         DB::transaction(function () use ($ujian) {
             Cache::forget("ujian_config_{$ujian->id}");
             $ujian->delete();
         });
+
+        AuditLog::log(
+            'ujian.delete',
+            "Menghapus jadwal ujian: {$judul}",
+            ['ujian_id' => $idUjian, 'judul' => $judul]
+        );
 
         return redirect()->route('admin.ujian.index')
             ->with('success', 'Jadwal ujian berhasil dihapus.');
