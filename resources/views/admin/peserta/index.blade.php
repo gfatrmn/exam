@@ -688,7 +688,6 @@
                     </div>
                 </div>
             </div>
-        </template>
     </div>
 
     <!-- SCRIPT INTERCEPT PAGINASI AJAX -->

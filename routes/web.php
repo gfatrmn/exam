@@ -7,7 +7,6 @@ use App\Http\Controllers\Admin\DatabaseBackupController;
 use App\Http\Controllers\Admin\HasilUjianController as AdminHasilController;
 use App\Http\Controllers\Admin\KategoriSoalController;
 use App\Http\Controllers\Admin\MonitoringController;
-use App\Http\Controllers\Admin\PesertaController;
 use App\Http\Controllers\Admin\PesertaController as AdminPesertaController;
 use App\Http\Controllers\Admin\SoalController;
 use App\Http\Controllers\Admin\SystemSettingController;
@@ -89,7 +88,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
 
     // Master Data Peserta
     Route::post('/peserta/import', [AdminPesertaController::class, 'import'])->name('peserta.import');
-    Route::post('/peserta/bulk-delete', [PesertaController::class, 'bulkDelete'])->name('peserta.bulk-delete');
+    Route::post('/peserta/bulk-delete', [AdminPesertaController::class, 'bulkDelete'])->name('peserta.bulk-delete');
     Route::post('/peserta/{peserta}/reset-password', [AdminPesertaController::class, 'resetPassword'])->name('peserta.reset-password');
     Route::resource('/peserta', AdminPesertaController::class);
 

@@ -21,6 +21,8 @@
         @endphp
         <style>
             :root { --brand-primary: {{ $primaryColor }}; }
+            ::selection { background-color: var(--brand-primary) !important; color: #ffffff !important; }
+            ::-moz-selection { background-color: var(--brand-primary) !important; color: #ffffff !important; }
             .bg-brand-primary { background-color: var(--brand-primary) !important; }
             .text-brand-primary { color: var(--brand-primary) !important; }
             .hover\:bg-brand-primary-dark:hover { background-color: color-mix(in srgb, var(--brand-primary) 80%, #000) !important; }

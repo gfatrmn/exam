@@ -50,6 +50,16 @@
             --hero-to: {{ $gradientTo }};
         }
 
+        ::selection {
+            background-color: var(--brand-primary) !important;
+            color: #ffffff !important;
+        }
+
+        ::-moz-selection {
+            background-color: var(--brand-primary) !important;
+            color: #ffffff !important;
+        }
+
         .bg-brand-primary { background-color: var(--brand-primary) !important; }
         .text-brand-primary { color: var(--brand-primary) !important; }
         .border-brand-primary { border-color: var(--brand-primary) !important; }
@@ -100,7 +110,7 @@
     </style>
 </head>
 
-<body class="h-full text-slate-800 antialiased selection:bg-brand-primary selection:text-white" x-data="{ sidebarOpen: false, profileDropdownOpen: false }">
+<body class="h-full text-slate-800 antialiased" x-data="{ sidebarOpen: false, profileDropdownOpen: false }">
 
     @php
         $isAdmin = Auth::guard('web')->check();
