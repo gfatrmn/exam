@@ -25,9 +25,11 @@
         $gradientTo = $fixHex($gradientTo);
     @endphp
 
-    <!-- Dynamic Favicon -->
+    <!-- Dynamic Favicon dengan Versioning (Bypass Browser Favicon Cache) -->
     @if ($appFavicon && \Illuminate\Support\Facades\Storage::disk('public')->exists($appFavicon))
-        <link rel="icon" href="{{ \Illuminate\Support\Facades\Storage::url($appFavicon) }}">
+        <link rel="icon" href="{{ \Illuminate\Support\Facades\Storage::url($appFavicon) }}?v={{ time() }}">
+    @else
+        <link rel="icon" href="{{ asset('favicon.ico') }}?v={{ time() }}">
     @endif
 
     <title>@yield('title') — {{ e($appName) }}</title>
@@ -108,7 +110,7 @@
             <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
                 class="app-sidebar fixed inset-y-0 left-0 z-50 w-64 transition-transform duration-300 ease-in-out md:sticky md:top-0 md:translate-x-0 md:flex md:flex-col md:shrink-0 border-r shadow-xl flex flex-col {{ $sidebarTheme === 'light' ? 'bg-white text-slate-700 border-slate-200' : 'bg-slate-900 text-slate-300 border-slate-800/80' }}">
 
-                <!-- Sidebar Header / Logo (LOGO & TEKS MENYATU) -->
+                <!-- Sidebar Header / Logo -->
                 <div class="flex items-center justify-between h-16 px-5 border-b shrink-0 {{ $sidebarTheme === 'light' ? 'border-slate-100' : 'border-slate-800/80' }}">
                     <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 group min-w-0">
                         @if ($appLogo && \Illuminate\Support\Facades\Storage::disk('public')->exists($appLogo))

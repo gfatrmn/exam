@@ -55,8 +55,8 @@
                                 <img :src="logoPreview" class="w-full h-full object-contain p-1">
                             </template>
                             <template x-if="!logoPreview">
-                                @if ($settings['app_logo'])
-                                    <img src="{{ asset('storage/' . $settings['app_logo']) }}" class="w-full h-full object-contain p-1">
+                                @if ($settings['app_logo'] && Storage::disk('public')->exists($settings['app_logo']))
+                                    <img src="{{ Storage::url($settings['app_logo']) }}" class="w-full h-full object-contain p-1">
                                 @else
                                     <span class="text-[10px] font-bold text-slate-400">NO LOGO</span>
                                 @endif
@@ -77,8 +77,8 @@
                                 <img :src="faviconPreview" class="w-full h-full object-contain p-2">
                             </template>
                             <template x-if="!faviconPreview">
-                                @if ($settings['app_favicon'])
-                                    <img src="{{ asset('storage/' . $settings['app_favicon']) }}" class="w-full h-full object-contain p-2">
+                                @if ($settings['app_favicon'] && Storage::disk('public')->exists($settings['app_favicon']))
+                                    <img src="{{ Storage::url($settings['app_favicon']) }}" class="w-full h-full object-contain p-2">
                                 @else
                                     <span class="text-[9px] font-bold text-slate-400">NO ICO</span>
                                 @endif
@@ -99,7 +99,7 @@
                 fromColor: '{{ old('hero_gradient_from', $settings['hero_gradient_from']) }}',
                 toColor: '{{ old('hero_gradient_to', $settings['hero_gradient_to']) }}',
                 fixHex(val) {
-                    val = val.trim();
+                    val = (val || '').trim();
                     return val.startsWith('#') ? val : '#' + val;
                 }
             }">
@@ -110,7 +110,7 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <!-- WARNA UTAMA (PRIMARY ACCENT) -->
+                <!-- WARNA UTAMA -->
                 <div class="space-y-1.5">
                     <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider">
                         Warna Akses Utama (Primary Color)
@@ -123,7 +123,7 @@
                     </div>
                 </div>
 
-                <!-- TEMA SIDEBAR ADMIN -->
+                <!-- TEMA SIDEBAR -->
                 <div class="space-y-1.5">
                     <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider">
                         Tema Sidebar Admin
@@ -134,7 +134,7 @@
                     </select>
                 </div>
 
-                <!-- BANNER GRADIENT COLOR FROM -->
+                <!-- BANNER GRADIENT MULAI -->
                 <div class="space-y-1.5">
                     <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider">
                         Warna Gradient Banner (Mulai)
@@ -147,7 +147,7 @@
                     </div>
                 </div>
 
-                <!-- BANNER GRADIENT COLOR TO -->
+                <!-- BANNER GRADIENT SELESAI -->
                 <div class="space-y-1.5">
                     <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider">
                         Warna Gradient Banner (Selesai)
@@ -174,14 +174,30 @@
                 </div>
             </div>
 
-            <!-- BUTTON SIMPAN -->
-            <div class="pt-4 border-t border-slate-100 flex justify-end">
+            <!-- BUTTON ACTIONS (RESET & SIMPAN) -->
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
+                <!-- TOMBOL RESET KE DEFAULT -->
+                <button type="button"
+                    onclick="if(confirm('Apakah Anda yakin ingin mengembalikan seluruh pengaturan identitas, logo, dan warna ke default pabrik?')) { document.getElementById('reset-settings-form').submit(); }"
+                    class="px-5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition cursor-pointer flex items-center gap-2">
+                    <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Reset ke Default
+                </button>
+
+                <!-- TOMBOL SIMPAN -->
                 <button type="submit"
                     class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-500/20 active:scale-[0.99] transition cursor-pointer">
                     Simpan Pengaturan
                 </button>
             </div>
         </div>
+    </form>
+
+    <!-- FORM TERPISAH UNTUK RESET -->
+    <form id="reset-settings-form" action="{{ route('admin.settings.reset') }}" method="POST" class="hidden">
+        @csrf
     </form>
 </div>
 @endsection

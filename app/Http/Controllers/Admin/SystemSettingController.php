@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class SystemSettingController extends Controller
@@ -28,7 +29,6 @@ class SystemSettingController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        // Otomatis tambahkan '#' pada input warna sebelum validasi
         $request->merge([
             'primary_color' => $this->sanitizeHex($request->input('primary_color')),
             'hero_gradient_from' => $this->sanitizeHex($request->input('hero_gradient_from')),
@@ -46,7 +46,6 @@ class SystemSettingController extends Controller
             'hero_gradient_to' => ['required', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
         ]);
 
-        // Simpan Data
         SystemSetting::set('app_name', strip_tags($validated['app_name']));
         SystemSetting::set('welcome_message', strip_tags($validated['welcome_message']));
         SystemSetting::set('primary_color', $validated['primary_color']);
@@ -54,7 +53,6 @@ class SystemSettingController extends Controller
         SystemSetting::set('hero_gradient_from', $validated['hero_gradient_from']);
         SystemSetting::set('hero_gradient_to', $validated['hero_gradient_to']);
 
-        // Upload Logo
         if ($request->hasFile('app_logo')) {
             $oldLogo = SystemSetting::get('app_logo');
             if ($oldLogo && Storage::disk('public')->exists($oldLogo)) {
@@ -63,7 +61,6 @@ class SystemSettingController extends Controller
             SystemSetting::set('app_logo', $request->file('app_logo')->store('settings', 'public'));
         }
 
-        // Upload Favicon
         if ($request->hasFile('app_favicon')) {
             $oldFavicon = SystemSetting::get('app_favicon');
             if ($oldFavicon && Storage::disk('public')->exists($oldFavicon)) {
@@ -76,8 +73,42 @@ class SystemSettingController extends Controller
     }
 
     /**
-     * Helper sanitasi string HEX agar selalu berawalan tanda #
+     * Reset Pengaturan ke Default Pabrik & Hapus Seluruh Cache Setting
      */
+    public function reset(): RedirectResponse
+    {
+        // 1. Hapus berkas fisik logo & favicon lama
+        $oldLogo = SystemSetting::get('app_logo');
+        if ($oldLogo && Storage::disk('public')->exists($oldLogo)) {
+            Storage::disk('public')->delete($oldLogo);
+        }
+
+        $oldFavicon = SystemSetting::get('app_favicon');
+        if ($oldFavicon && Storage::disk('public')->exists($oldFavicon)) {
+            Storage::disk('public')->delete($oldFavicon);
+        }
+
+        // 2. Daftar nilai default
+        $defaults = [
+            'app_name' => 'Portal Seleksi PKL',
+            'welcome_message' => 'Silakan periksa jadwal ujian seleksi Anda di bawah ini dan perhatikan instruksi sebelum memulai pengerjaan.',
+            'app_logo' => null,
+            'app_favicon' => null,
+            'primary_color' => '#4f46e5',
+            'sidebar_theme' => 'dark',
+            'hero_gradient_from' => '#312e81',
+            'hero_gradient_to' => '#1e3a8a',
+        ];
+
+        // 3. Simpan ke database & bersihkan cache per-key
+        foreach ($defaults as $key => $value) {
+            SystemSetting::set($key, $value);
+            Cache::forget("system_setting.{$key}");
+        }
+
+        return redirect()->back()->with('success', 'Pengaturan sistem & cache berhasil dikembalikan ke posisi default.');
+    }
+
     private function sanitizeHex(?string $hex): ?string
     {
         if (!$hex) return $hex;

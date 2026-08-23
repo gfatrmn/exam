@@ -137,6 +137,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
         Route::get('/{hasil}', [AdminHasilController::class, 'show'])->name('show');
     });
 
-    Route::get('/settings', [SystemSettingController::class, 'index'])->name('settings.general');
-    Route::put('/settings', [SystemSettingController::class, 'update'])->name('settings.update');
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', [SystemSettingController::class, 'index'])->name('general');
+        Route::put('/', [SystemSettingController::class, 'update'])->name('update');
+        Route::post('/reset', [SystemSettingController::class, 'reset'])->name('reset');
+    });
 });
