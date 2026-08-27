@@ -4,7 +4,7 @@
 @section('header', 'Dashboard Peserta')
 
 @section('content')
-    <div class="space-y-6" x-data="{
+    <div class="-mt-4 sm:-mt-6 space-y-4" x-data="{
         search: '',
         loadingUjianId: null,
         init() {
@@ -14,50 +14,42 @@
         }
     }">
 
-        <!-- ========================================== -->
-        <!-- BANNER HERO WELCOME (DENGAN ILUSTRASI)     -->
-        <!-- ========================================== -->
-        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-900 via-indigo-950 to-blue-900 p-5 sm:p-7 text-white shadow-md border border-indigo-800/80">
+        <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-6 py-0 overflow-hidden">
 
-            <div class="relative z-10 max-w-xl space-y-2">
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-[10px] font-bold text-indigo-200 border border-white/15">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        Portal Seleksi Online
-                    </span>
+            <div class="relative z-10 space-y-2 max-w-xl pt-1">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100/80 shadow-xs">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Portal Ujian Online
                 </div>
 
-                <h2 class="text-xl sm:text-2xl font-black tracking-tight leading-snug">
-                    Selamat Datang, {{ e($peserta->nama_lengkap ?? 'Peserta') }}!
-                </h2>
+                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
+                    Selamat Datang, <span class="text-indigo-600">{{ e($peserta->nama_lengkap ?? 'Peserta') }}</span>!
+                </h1>
 
-                <p class="text-xs sm:text-sm text-indigo-100/90 max-w-lg font-normal leading-relaxed">
-                    Silakan periksa jadwal ujian seleksi Anda di bawah ini dan perhatikan instruksi sebelum memulai pengerjaan.
+                <p class="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed max-w-lg">
+                    Silakan periksa daftar dan jadwal ujian seleksi Anda di bawah ini. Pastikan koneksi internet Anda stabil, baca instruksi pengerjaan dengan cermat, dan kerjakan setiap soal dengan teliti serta tepat waktu.
                 </p>
             </div>
 
-            <!-- ILUSTRASI UNDRAW VECTOR DI SEBELAH KANAN BANNER -->
-            <div class="hidden md:block absolute -right-2 -bottom-6 w-56 lg:w-64 pointer-events-none z-10">
-                <img src="{{ asset('images/undraw_online-test_cqv0.png') }}"
-                     alt="Portal Seleksi"
-                     class="w-full h-auto object-contain drop-shadow-2xl opacity-95">
+            <div class="relative w-72 sm:w-80 md:w-[28rem] lg:w-[32rem] shrink-0 self-center md:self-auto -my-6">
+                <div class="absolute inset-0 bg-gradient-to-tr from-indigo-200/40 via-blue-100/30 to-purple-200/40 rounded-full blur-3xl -z-10 scale-100 pointer-events-none"></div>
+
+                <img src="{{ asset('images/Online test-rafiki.png') }}"
+                     alt="Portal Ujian"
+                     class="w-full h-auto object-contain drop-shadow-md transition-transform duration-300 hover:scale-105">
             </div>
 
-            <!-- DEKORASI ACCENT SOFT GLOW & POLA SVG -->
-            <div class="absolute -top-12 -right-12 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
-            <div class="absolute -bottom-12 right-48 w-48 h-48 bg-indigo-500/20 rounded-full blur-2xl pointer-events-none"></div>
-
-            <div class="absolute top-4 right-1/3 w-24 h-24 text-white/5 opacity-40 pointer-events-none">
+            <div class="absolute -top-12 -left-12 w-64 h-64 bg-indigo-100/40 rounded-full blur-3xl -z-10 pointer-events-none"></div>
+            <div class="absolute top-0 right-1/4 w-32 h-32 text-indigo-900/5 opacity-50 pointer-events-none -z-10">
                 <svg class="w-full h-full" fill="currentColor" viewBox="0 0 100 100">
-                    <pattern id="hero-dots" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
+                    <pattern id="clean-dots" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
                         <circle cx="2" cy="2" r="2"/>
                     </pattern>
-                    <rect width="100" height="100" fill="url(#hero-dots)"/>
+                    <rect width="100" height="100" fill="url(#clean-dots)"/>
                 </svg>
             </div>
         </div>
 
-        <!-- DETAIL INFORMASI PESERTA CARDS -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
@@ -101,8 +93,7 @@
             </div>
         </div>
 
-        <!-- SEKSI JUDUL & SEARCH -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
             <div>
                 <h3 class="text-base font-bold text-slate-800">Daftar Ujian Seleksi</h3>
                 <p class="text-xs text-slate-500">Pilih ujian yang ditugaskan kepada Anda di bawah ini.</p>
@@ -117,7 +108,6 @@
             </div>
         </div>
 
-        <!-- GRID LAYOUT CARD UJIAN -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
 
             @forelse ($ujians as $ujian)
@@ -150,7 +140,6 @@
                     class="bg-white rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden">
 
                     <div class="p-6 space-y-5">
-                        <!-- HEADER CARD STATUS -->
                         <div class="flex items-center justify-between">
                             @if ($statusAttempt === 'submitted')
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-extrabold uppercase tracking-wider border border-emerald-200/60">
@@ -204,7 +193,6 @@
                             @endif
                         </div>
 
-                        <!-- JUDUL UJIAN -->
                         <div class="space-y-1">
                             <h4 class="text-lg font-extrabold text-slate-900 tracking-tight leading-snug">
                                 {{ e($ujian->judul) }}
@@ -214,7 +202,6 @@
                             </p>
                         </div>
 
-                        <!-- METADATA CARD RINGKAS -->
                         @if ($statusAttempt === 'submitted')
                             <div class="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-100 space-y-2.5">
                                 <div class="flex items-center justify-between text-xs">
@@ -238,7 +225,6 @@
                             </div>
                         @else
                             <div class="pt-2 border-t border-slate-100/80 space-y-2.5">
-                                <!-- TEKS KETERANGAN JADWAL MULAI SIMPEL -->
                                 @if ($isBelumMulai && $waktuMulai)
                                     <div class="flex items-center justify-between text-xs font-semibold text-amber-700">
                                         <div class="flex items-center gap-2">
@@ -286,7 +272,6 @@
 
                     </div>
 
-                    <!-- FOOTER BUTTONS -->
                     <div class="p-6 pt-0 bg-white">
                         @if ($statusAttempt === 'submitted')
                             @if ($isNilaiRilis)
