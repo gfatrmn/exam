@@ -73,9 +73,6 @@
                                 <a href="{{ route('peserta.dashboard') }}" class="px-5 py-2 bg-brand-primary hover:bg-brand-primary-dark text-white font-semibold text-xs rounded-xl transition cursor-pointer">
                     Kembali ke Beranda
                 </a>
-                <button type="button" onclick="window.location.reload()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition cursor-pointer">
-                    Refresh Status
-                </button>
             </div>
 
         @elseif ($isLulus)
