@@ -11,16 +11,20 @@
             ? max(0, (int) now()->diffInSeconds($attempt->expired_at, false))
             : (int) $ujian->durasi_menit * 60;
         $totalSoalCount = count($ujianSoals);
+
+        // Memastikan payload JSON aman dari error parsing tipe data
+        $jsonAnswers = !empty($jawabans) ? json_encode((object) $jawabans) : '{}';
+        $jsonBookmarks = !empty($bookmarks) ? json_encode((object) $bookmarks) : '{}';
     @endphp
 
-    <div x-data="examEngine({{ $sisaDetik }}, {{ json_encode($jawabans ?? (object) []) }}, {{ json_encode($bookmarks ?? (object) []) }}, {{ $totalSoalCount }}, '{{ route('peserta.ujian.save-answer', $ujian->id) }}', '{{ route('peserta.ujian.log-event', $ujian->id) }}', '{{ route('peserta.ujian.submit', $ujian->id) }}')" x-init="initEngine()" @contextmenu.prevent @copy.prevent @paste.prevent
+    <div x-data="examEngine({{ $sisaDetik }}, {{ $jsonAnswers }}, {{ $jsonBookmarks }}, {{ $totalSoalCount }}, '{{ route('peserta.ujian.save-answer', $ujian->id) }}', '{{ route('peserta.ujian.log-event', $ujian->id) }}', '{{ route('peserta.ujian.submit', $ujian->id) }}')" x-init="initEngine()" @contextmenu.prevent @copy.prevent @paste.prevent
         @keydown.window="handleKeyboard($event)" @offline.window="isOnline = false" @online.window="isOnline = true"
         class="h-screen w-screen overflow-hidden bg-[#F8FAFC] text-slate-800 font-sans select-none flex flex-col relative">
 
         <!-- BANNER KONEKSI INTERNET -->
         <div
             class="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[92%] sm:w-full max-w-xl transition-all duration-300 pointer-events-none">
-            <div x-show="!isOnline" x-transition
+            <div x-show="!isOnline" x-cloak x-transition
                 class="bg-amber-50/95 backdrop-blur-md border border-amber-200 rounded-xl p-3 flex items-center gap-3 shadow-lg text-amber-900 pointer-events-auto">
                 <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -32,7 +36,7 @@
                 </div>
             </div>
 
-            <div x-show="isOnline && showOnlineNotice" x-transition
+            <div x-show="isOnline && showOnlineNotice" x-cloak x-transition
                 class="bg-emerald-50/95 backdrop-blur-md border border-emerald-200 rounded-xl p-3 flex items-center gap-3 shadow-lg text-emerald-900 pointer-events-auto">
                 <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -92,10 +96,10 @@
 
         <!-- MAIN CONTENT AREA -->
         <main
-            class="flex-1 max-w-7xl w-full mx-auto p-1.5 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 min-h-0 overflow-hidden">
+            class="flex-1 max-w-7xl w-full mx-auto p-1.5 sm:p-5 flex flex-col lg:flex-row gap-3 sm:gap-5 min-h-0 overflow-hidden">
 
-            <!-- AREA SOAL & OPSI -->
-            <div class="lg:col-span-9 flex flex-col min-h-0 h-full">
+            <!-- AREA SOAL & OPSI (LEBIH LUAS) -->
+            <div class="flex-1 flex flex-col min-h-0 h-full min-w-0">
 
                 <!-- HEADER NOMOR SOAL & PROGRESS BAR -->
                 <div class="space-y-1 shrink-0 mb-1.5 sm:mb-3 px-1">
@@ -129,8 +133,7 @@
                                 $pilihans = $soal->pilihanJawabans->keyBy('id');
                             @endphp
 
-                            <div x-show="currentStep === {{ $index + 1 }}" x-transition.opacity
-                                class="space-y-5 lg:space-y-4 pb-2">
+                            <div x-show="currentStep === {{ $index + 1 }}" x-cloak class="space-y-5 lg:space-y-4 pb-2">
 
                                 <!-- PERTANYAAN SOAL -->
                                 <div class="space-y-2.5">
@@ -163,7 +166,7 @@
                                             :class="answers[{{ $soal->id }}] == {{ $pilihan->id }} ?
                                                 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-500/20' :
                                                 'border-slate-200/90 hover:bg-slate-50'"
-                                            class="w-full flex items-center gap-3 p-3.5 lg:p-3 rounded-xl border text-left transition-all duration-150 cursor-pointer select-none">
+                                            class="w-full flex items-center gap-3 p-3.5 lg:p-3 rounded-xl border text-left transition-colors duration-75 cursor-pointer select-none">
 
                                             <!-- BADGE HURUF (A, B, C...) -->
                                             <div :class="answers[{{ $soal->id }}] == {{ $pilihan->id }} ?
@@ -230,34 +233,34 @@
 
             </div>
 
-            <!-- SIDEBAR NAVIGASI SOAL DESKTOP -->
+            <!-- SIDEBAR NAVIGASI SOAL DESKTOP (UKURAN DIPERKECIL & RAMPING) -->
             <div
-                class="hidden lg:flex lg:col-span-3 bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 flex-col h-full min-h-0">
+                class="hidden lg:flex w-72 lg:w-80 shrink-0 bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 flex-col h-full min-h-0">
                 <h3 class="text-[11px] font-extrabold text-slate-900 mb-2 shrink-0 uppercase tracking-wider">NAVIGASI SOAL
                 </h3>
 
                 <!-- LEGEND INDIKATOR STATUS -->
                 <div
-                    class="grid grid-cols-2 gap-1.5 text-[10px] font-semibold text-slate-500 border-b border-slate-100 pb-2.5 mb-2.5 shrink-0">
+                    class="grid grid-cols-2 gap-y-1.5 gap-x-1 text-[10px] font-semibold text-slate-500 border-b border-slate-100 pb-2.5 mb-2.5 shrink-0">
                     <div class="flex items-center gap-1.5"><span
-                            class="w-2.5 h-2.5 rounded-xs bg-blue-600"></span><span>Aktif</span></div>
+                            class="w-2.5 h-2.5 rounded-xs bg-blue-600 shrink-0"></span><span>Aktif</span></div>
                     <div class="flex items-center gap-1.5"><span
-                            class="w-2.5 h-2.5 rounded-xs bg-emerald-600"></span><span>Terjawab</span></div>
+                            class="w-2.5 h-2.5 rounded-xs bg-emerald-600 shrink-0"></span><span>Terjawab</span></div>
                     <div class="flex items-center gap-1.5"><span
-                            class="w-2.5 h-2.5 rounded-xs bg-amber-500"></span><span>Ditandai</span></div>
+                            class="w-2.5 h-2.5 rounded-xs bg-amber-500 shrink-0"></span><span>Ditandai</span></div>
                     <div class="flex items-center gap-1.5"><span
-                            class="w-2.5 h-2.5 rounded-xs bg-indigo-50 border border-indigo-200"></span><span>Kosong</span>
+                            class="w-2.5 h-2.5 rounded-xs bg-indigo-50 border border-indigo-200 shrink-0"></span><span>Kosong</span>
                     </div>
                 </div>
 
                 <!-- GRID BUTTON NOMOR SOAL DESKTOP -->
                 <div class="flex-1 overflow-y-auto pr-1 custom-scrollbar">
-                    <div class="grid grid-cols-5 gap-1.5 justify-items-center">
+                    <div class="grid grid-cols-5 gap-1.5 w-full">
                         @foreach ($ujianSoals as $index => $item)
                             @php $sId = $item->soal_id; @endphp
                             <button @click="currentStep = {{ $index + 1 }}"
                                 :class="getGridButtonClass({{ $index + 1 }}, {{ $sId }})"
-                                class="w-8 h-8 rounded-md flex items-center justify-center font-extrabold text-[11px] transition-all duration-150 cursor-pointer shrink-0">
+                                class="h-8 rounded-lg flex items-center justify-center font-extrabold text-xs transition-colors duration-75 cursor-pointer w-full">
                                 {{ $index + 1 }}
                             </button>
                         @endforeach
@@ -267,9 +270,9 @@
 
         </main>
 
-        <!-- MODAL BOTTOM SHEET NAVIGASI SOAL (MOBILE 5 NOMOR 1 BARIS) -->
-        <div x-show="showMobileNavModal" x-transition.opacity
-            class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end justify-center lg:hidden" x-cloak>
+        <!-- MODAL BOTTOM SHEET NAVIGASI SOAL MOBILE -->
+        <div x-show="showMobileNavModal" x-cloak x-transition.opacity
+            class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end justify-center lg:hidden">
             <div @click.outside="showMobileNavModal = false"
                 class="bg-white rounded-t-3xl w-full max-h-[80vh] flex flex-col p-4 space-y-3 shadow-2xl border-t border-slate-100">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -289,13 +292,13 @@
                 <div
                     class="grid grid-cols-4 gap-1 text-[10px] font-semibold text-slate-500 pb-2 border-b border-slate-100">
                     <div class="flex items-center gap-1"><span
-                            class="w-2 h-2 rounded-xs bg-blue-600"></span><span>Aktif</span></div>
+                            class="w-2 h-2 rounded-xs bg-blue-600 shrink-0"></span><span>Aktif</span></div>
                     <div class="flex items-center gap-1"><span
-                            class="w-2 h-2 rounded-xs bg-emerald-600"></span><span>Terjawab</span></div>
+                            class="w-2 h-2 rounded-xs bg-emerald-600 shrink-0"></span><span>Terjawab</span></div>
                     <div class="flex items-center gap-1"><span
-                            class="w-2 h-2 rounded-xs bg-amber-500"></span><span>Ditandai</span></div>
+                            class="w-2 h-2 rounded-xs bg-amber-500 shrink-0"></span><span>Ditandai</span></div>
                     <div class="flex items-center gap-1"><span
-                            class="w-2 h-2 rounded-xs bg-indigo-50 border border-indigo-200"></span><span>Kosong</span>
+                            class="w-2 h-2 rounded-xs bg-indigo-50 border border-indigo-200 shrink-0"></span><span>Kosong</span>
                     </div>
                 </div>
 
@@ -305,7 +308,7 @@
                             @php $sId = $item->soal_id; @endphp
                             <button @click="currentStep = {{ $index + 1 }}; showMobileNavModal = false;"
                                 :class="getGridButtonClass({{ $index + 1 }}, {{ $sId }})"
-                                class="w-11 h-11 rounded-lg flex items-center justify-center font-extrabold text-xs transition-all duration-150 cursor-pointer shrink-0">
+                                class="w-11 h-11 rounded-lg flex items-center justify-center font-extrabold text-xs transition-colors duration-75 cursor-pointer shrink-0">
                                 {{ $index + 1 }}
                             </button>
                         @endforeach
@@ -314,29 +317,31 @@
             </div>
         </div>
 
-        <!-- MODAL RESTORE & CONFIRM SUBMIT -->
-        <div x-show="isRestoring" x-transition
-            class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" x-cloak>
+        <!-- MODAL RESTORE (AUTO CLOSE & HIGH Z-INDEX) -->
+        <div x-show="isRestoring" x-cloak x-transition:leave="transition ease-in duration-200"
+            x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+            class="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4">
                 <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    <svg class="w-6 h-6 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
                 </div>
                 <div class="space-y-1">
                     <h3 class="text-sm font-bold text-slate-900">Memulihkan Ujian</h3>
-                    <p class="text-[11px] text-slate-500 leading-relaxed">Memuat kembali sesi pengerjaan ujian Anda.</p>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">Memuat kembali sesi pengerjaan ujian Anda...</p>
                 </div>
                 <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                    <div class="bg-blue-600 h-full transition-all duration-300 rounded-full"
+                    <div class="bg-blue-600 h-full transition-all duration-200 rounded-full"
                         :style="'width: ' + restoreProgress + '%'"></div>
                 </div>
             </div>
         </div>
 
-        <div x-show="showConfirmModal" x-transition
-            class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" x-cloak>
+        <!-- MODAL CONFIRM SUBMIT -->
+        <div x-show="showConfirmModal" x-cloak x-transition
+            class="fixed inset-0 z-[999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden">
                 <div class="p-4 border-b border-slate-100 flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -380,20 +385,16 @@
     </div>
 
     <style>
-        /* CSS Scrollbar Halus Internal Card */
         .custom-scrollbar::-webkit-scrollbar {
             width: 3px;
         }
-
         .custom-scrollbar::-webkit-scrollbar-track {
             background: transparent;
         }
-
         .custom-scrollbar::-webkit-scrollbar-thumb {
             background: #CBD5E1;
             border-radius: 9999px;
         }
-
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
             background: #94A3B8;
         }
@@ -406,20 +407,17 @@
                 remainingSeconds: Math.floor(initialSeconds),
                 currentStep: 1,
                 totalQuestions: totalQuestions,
-                answers: (initialAnswers && typeof initialAnswers === 'object' && !Array.isArray(initialAnswers)) ?
-                    initialAnswers : {},
-                bookmarks: (initialBookmarks && typeof initialBookmarks === 'object' && !Array.isArray(initialBookmarks)) ?
-                    initialBookmarks : {},
+                answers: (initialAnswers && typeof initialAnswers === 'object' && !Array.isArray(initialAnswers)) ? initialAnswers : {},
+                bookmarks: (initialBookmarks && typeof initialBookmarks === 'object' && !Array.isArray(initialBookmarks)) ? initialBookmarks : {},
                 isSaving: false,
                 isSubmitting: false,
                 isRestoring: true,
-                restoreProgress: 10,
+                restoreProgress: 0,
                 isOnline: navigator.onLine,
                 showOnlineNotice: false,
                 showConfirmModal: false,
                 showMobileNavModal: false,
 
-                // Anti-cheat state tracking
                 lastTabLogAt: 0,
                 lastWindowLogAt: 0,
                 lastSplitLogAt: 0,
@@ -435,8 +433,7 @@
                 ],
 
                 get unansweredCount() {
-                    const answeredCount = Object.keys(this.answers).filter(k => this.answers[k] !== null && this
-                        .answers[k] !== undefined && this.answers[k] !== '').length;
+                    const answeredCount = Object.keys(this.answers).filter(k => this.answers[k] !== null && this.answers[k] !== undefined && this.answers[k] !== '').length;
                     return Math.max(0, this.totalQuestions - answeredCount);
                 },
 
@@ -447,12 +444,18 @@
                 initEngine() {
                     let interval = setInterval(() => {
                         if (this.restoreProgress < 100) {
-                            this.restoreProgress += 30;
+                            this.restoreProgress += 25;
                         } else {
                             clearInterval(interval);
-                            this.isRestoring = false;
+                            setTimeout(() => {
+                                this.isRestoring = false;
+                            }, 100);
                         }
-                    }, 150);
+                    }, 50);
+
+                    setTimeout(() => {
+                        this.isRestoring = false;
+                    }, 1500);
 
                     this.$watch('isOnline', (val) => {
                         if (val) {
@@ -476,7 +479,6 @@
                         }
                     }, 1000);
 
-                    // Inisialisasi Smart Anti-Cheat Engine
                     this.setupAntiCheatEngine();
                 },
 
@@ -494,17 +496,11 @@
                                 'X-CSRF-TOKEN': this.csrfToken,
                                 'Accept': 'application/json'
                             },
-                            body: JSON.stringify({
-                                event_type: type
-                            })
+                            body: JSON.stringify({ event_type: type })
                         }).catch(() => {});
                     };
 
-                    // =========================================================================
-                    // 1. DETEKSI SPLIT SCREEN / TAMPILAN MENYUSUT (SOLUSI NO 2)
-                    // =========================================================================
                     const checkSplitScreen = () => {
-                        // Di desktop, jika lebar window browser kurang dari 65% lebar layar monitor fisik
                         const isDesktop = window.screen.width >= 1024;
                         const ratio = window.innerWidth / window.screen.width;
 
@@ -512,27 +508,20 @@
                             const now = Date.now();
                             if (now - this.lastSplitLogAt > 2000) {
                                 this.lastSplitLogAt = now;
-                                sendLog(
-                                'window_blur'); // Atau buat event_type baru seperti 'split_screen' jika didukung backend
+                                sendLog('window_blur');
                             }
                         }
                     };
 
-                    // Jalankan check saat halaman pertama dimuat
                     checkSplitScreen();
 
-                    // Jalankan check dengan debounce saat jendela di-resize / di-split
                     window.addEventListener('resize', () => {
                         if (resizeTimer) clearTimeout(resizeTimer);
                         resizeTimer = setTimeout(checkSplitScreen, 300);
                     });
 
-                    // =========================================================================
-                    // 2. DETEKSI TAB SWITCH (Pindah tab dalam 1 window)
-                    // =========================================================================
                     document.addEventListener('visibilitychange', () => {
                         if (document.hidden) {
-                            // Batalkan pending timer window blur jika ini adalah perpindahan tab
                             if (blurTimer) {
                                 clearTimeout(blurTimer);
                                 blurTimer = null;
@@ -541,26 +530,21 @@
                             const now = Date.now();
                             if (now - this.lastTabLogAt > 1000) {
                                 this.lastTabLogAt = now;
-                                sendLog('tab_hidden'); // HANYA TAB SWITCH YANG BERTAMBAH
+                                sendLog('tab_hidden');
                             }
                         }
                     });
 
-                    // =========================================================================
-                    // 3. DETEKSI WINDOW BLUR (Pindah ke aplikasi/window lain)
-                    // =========================================================================
                     window.addEventListener('blur', () => {
                         blurTimer = setTimeout(() => {
                             const now = Date.now();
-                            // Jika dokumen TIDAK tersembunyi, berarti peserta pindah ke aplikasi/window lain
                             if (!document.hidden && (now - this.lastWindowLogAt > 1000)) {
                                 this.lastWindowLogAt = now;
-                                sendLog('window_blur'); // HANYA WINDOW BLUR YANG BERTAMBAH
+                                sendLog('window_blur');
                             }
                         }, 100);
                     });
 
-                    // Reset timer saat window kembali fokus
                     window.addEventListener('focus', () => {
                         if (blurTimer) {
                             clearTimeout(blurTimer);
@@ -570,7 +554,6 @@
                 },
 
                 handleKeyboard(e) {
-                    // Blokir F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U
                     if (e.keyCode === 123 ||
                         (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74)) ||
                         (e.ctrlKey && e.keyCode === 85)) {
@@ -585,8 +568,7 @@
 
                 get progressPercentage() {
                     if (!this.totalQuestions || this.totalQuestions === 0) return 0;
-                    const answeredCount = Object.keys(this.answers).filter(k => this.answers[k] !== null && this
-                        .answers[k] !== undefined && this.answers[k] !== '').length;
+                    const answeredCount = Object.keys(this.answers).filter(k => this.answers[k] !== null && this.answers[k] !== undefined && this.answers[k] !== '').length;
                     return Math.round((answeredCount / this.totalQuestions) * 100);
                 },
 
@@ -617,7 +599,6 @@
                             })
                         });
 
-                        // SECURITY GUARD: Menangani Reset Attempt oleh Admin
                         if (res.status === 401 || res.status === 403 || res.status === 404) {
                             alert('Sesi ujian Anda telah di-reset atau dibatalkan oleh Administrator.');
                             window.location.href = "{{ route('peserta.dashboard') }}";
@@ -628,7 +609,7 @@
                     } finally {
                         setTimeout(() => {
                             this.isSaving = false;
-                        }, 300);
+                        }, 200);
                     }
                 },
 
@@ -640,8 +621,7 @@
                 getGridButtonClass(step, soalId) {
                     if (this.currentStep === step) return 'bg-blue-600 text-white shadow-xs';
                     if (this.bookmarks[soalId]) return 'bg-amber-500 text-white hover:bg-amber-600';
-                    if (this.answers[soalId] !== null && this.answers[soalId] !== undefined && this.answers[soalId] !==
-                        '') {
+                    if (this.answers[soalId] !== null && this.answers[soalId] !== undefined && this.answers[soalId] !== '') {
                         return 'bg-emerald-600 text-white hover:bg-emerald-700';
                     }
                     return 'bg-indigo-50/80 text-slate-700 hover:bg-indigo-100/90 border border-indigo-100/80';

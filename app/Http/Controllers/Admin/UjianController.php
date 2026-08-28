@@ -9,6 +9,7 @@ use App\Models\Peserta;
 use App\Models\Soal;
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -25,7 +26,12 @@ class UjianController extends Controller
         $search = strtolower(trim((string) $request->input('search', '')));
 
         $ujians = Ujian::with(['kategori'])
-            ->withCount(['ujianPesertas'])
+            ->withCount([
+                'ujianPesertas',
+                'ujianPesertas as attempts_in_progress_count' => function ($query) {
+                    $query->where('status', 'in_progress');
+                },
+            ])
             ->when(! empty($search), function ($query) use ($search) {
                 $query->where(DB::raw('LOWER(judul)'), 'like', "%{$search}%");
             })
@@ -51,7 +57,6 @@ class UjianController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        // 1. Validasi Input dengan Pesan Kustom & Handling Datetime-Local
         $validated = $request->validate([
             'kategori_soal_id' => ['required', 'exists:kategori_soals,id'],
             'judul' => ['required', 'string', 'max:255'],
@@ -74,7 +79,6 @@ class UjianController extends Controller
             'waktu_selesai.after' => 'Waktu selesai harus lebih lambat daripada waktu mulai.',
         ]);
 
-        // 2. Validasi Ketersediaan Jumlah Soal di Bank Soal Kategori terpilih
         $availableQuestions = Soal::where('kategori_soal_id', $validated['kategori_soal_id'])->count();
         if ($validated['jumlah_soal'] > $availableQuestions) {
             return redirect()->back()
@@ -89,7 +93,6 @@ class UjianController extends Controller
             DB::transaction(function () use ($validated, $request) {
                 $ujian = Ujian::create($validated);
 
-                // Jika opsi assign_all dicentang, assign seluruh peserta aktif ke ujian ini
                 if ($request->has('assign_all')) {
                     $pesertaIds = Peserta::pluck('id');
                     $insertData = [];
@@ -130,9 +133,18 @@ class UjianController extends Controller
     /**
      * Form Edit Jadwal Ujian.
      */
-    public function edit(int|string $id): View
+    public function edit(int|string $id): View|RedirectResponse
     {
-        $ujian = Ujian::withCount('ujianPesertas')->findOrFail((int) $id);
+        $ujian = Ujian::withCount(['ujianPesertas', 'ujianPesertas as attempts_in_progress_count' => function ($query) {
+            $query->where('status', 'in_progress');
+        }])->findOrFail((int) $id);
+
+        // Kunci edit jika ada peserta yang sedang mengerjakan
+        if ($ujian->attempts_in_progress_count > 0) {
+            return redirect()->route('admin.ujian.index')
+                ->with('error', 'Gagal membuka form edit! Ujian ini sedang berlangsung dan dikerjakan oleh peserta.');
+        }
+
         $kategoris = KategoriSoal::where('is_active', true)->get();
 
         return view('admin.ujian.edit', compact('ujian', 'kategoris'));
@@ -144,6 +156,12 @@ class UjianController extends Controller
     public function update(Request $request, int|string $id): RedirectResponse
     {
         $ujian = Ujian::findOrFail((int) $id);
+
+        // Proteksi Server-Side jika dipaksa update saat in_progress
+        if ($ujian->ujianPesertas()->where('status', 'in_progress')->exists()) {
+            return redirect()->route('admin.ujian.index')
+                ->with('error', 'Gagal memperbarui! Ada peserta yang sedang mengerjakan ujian ini.');
+        }
 
         $validated = $request->validate([
             'kategori_soal_id' => ['required', 'exists:kategori_soals,id'],
@@ -190,8 +208,13 @@ class UjianController extends Controller
     public function togglePublish(int|string $id): RedirectResponse
     {
         $ujian = Ujian::findOrFail((int) $id);
-        $newStatus = ! $ujian->is_published;
 
+        if ($ujian->ujianPesertas()->where('status', 'in_progress')->exists()) {
+            return redirect()->route('admin.ujian.index')
+                ->with('error', 'Gagal mengubah status publikasi! Ujian sedang berlangsung.');
+        }
+
+        $newStatus = ! $ujian->is_published;
         $ujian->update(['is_published' => $newStatus]);
 
         if ($newStatus) {
@@ -212,15 +235,21 @@ class UjianController extends Controller
     }
 
     /**
-     * Menghapus Jadwal Ujian.
+     * Menghapus Jadwal Ujian (Support AJAX & Regular Form Submit).
      */
-    public function destroy(int|string $id): RedirectResponse
+    public function destroy(Request $request, int|string $id): RedirectResponse|JsonResponse
     {
         $ujian = Ujian::findOrFail((int) $id);
 
+        // Kunci mutlak penghapusan jika ada attempt yang in_progress
         if ($ujian->ujianPesertas()->where('status', 'in_progress')->exists()) {
-            return redirect()->route('admin.ujian.index')
-                ->with('error', 'Gagal menghapus! Masih ada peserta yang sedang mengerjakan ujian ini.');
+            $errorMessage = 'Gagal menghapus! Masih ada peserta yang sedang mengerjakan ujian ini.';
+
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $errorMessage], 422);
+            }
+
+            return redirect()->route('admin.ujian.index')->with('error', $errorMessage);
         }
 
         $judul = $ujian->judul;
@@ -237,7 +266,12 @@ class UjianController extends Controller
             ['ujian_id' => $idUjian, 'judul' => $judul]
         );
 
-        return redirect()->route('admin.ujian.index')
-            ->with('success', 'Jadwal ujian berhasil dihapus.');
+        $successMessage = "Jadwal ujian '{$judul}' berhasil dihapus.";
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => $successMessage], 200);
+        }
+
+        return redirect()->route('admin.ujian.index')->with('success', $successMessage);
     }
 }
