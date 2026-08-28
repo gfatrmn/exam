@@ -76,9 +76,6 @@
             </div>
 
         @elseif ($isLulus)
-            <!-- ========================================== -->
-            <!-- KONDISI 2: HASIL LULUS                     -->
-            <!-- ========================================== -->
             <div class="w-28 sm:w-32 h-auto mb-2">
                 <img src="{{ asset('images/undraw_done_erdp.png') }}" alt="Ujian Lulus" class="w-full h-auto object-contain">
             </div>
