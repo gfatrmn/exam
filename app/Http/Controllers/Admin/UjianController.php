@@ -47,6 +47,7 @@ class UjianController extends Controller
      */
     public function create(): View
     {
+        // Mengambil kategori aktif yang belum di-soft delete
         $kategoris = KategoriSoal::where('is_active', true)->get();
 
         return view('admin.ujian.create', compact('kategoris'));
@@ -122,11 +123,10 @@ class UjianController extends Controller
 
             return redirect()->route('admin.ujian.index')
                 ->with('success', 'Jadwal ujian berhasil dikonfigurasi dan disimpan.');
-
         } catch (\Exception $e) {
             return redirect()->back()
                 ->withInput()
-                ->with('error', 'Terjadi kesalahan sistem saat menyimpan data: '.$e->getMessage());
+                ->with('error', 'Terjadi kesalahan sistem saat menyimpan data: ' . $e->getMessage());
         }
     }
 
@@ -227,7 +227,7 @@ class UjianController extends Controller
 
         AuditLog::log(
             'ujian.toggle_publish',
-            "Mengubah status publikasi ujian '{$ujian->judul}' menjadi: ".($newStatus ? 'Published' : 'Draft'),
+            "Mengubah status publikasi ujian '{$ujian->judul}' menjadi: " . ($newStatus ? 'Published' : 'Draft'),
             ['ujian_id' => $ujian->id, 'is_published' => $newStatus]
         );
 

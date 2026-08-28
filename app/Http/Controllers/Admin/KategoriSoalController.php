@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\KategoriSoal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -105,17 +106,24 @@ class KategoriSoalController extends Controller
     }
 
     /**
-     * Menghapus kategori soal dari sistem.
+     * Menghapus (Soft Delete) kategori soal dari sistem.
      */
-    public function destroy(int|string $id): RedirectResponse
+    public function destroy(Request $request, int|string $id): RedirectResponse|JsonResponse
     {
         $kategori = KategoriSoal::findOrFail((int) $id);
+        $namaKategori = $kategori->nama_kategori;
 
         DB::transaction(function () use ($kategori) {
-            $kategori->delete();
+            $kategori->delete(); // Otomatis mengisi kolom deleted_at (Soft Delete)
         });
 
+        $successMessage = "Kategori soal '{$namaKategori}' berhasil dihapus.";
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => $successMessage], 200);
+        }
+
         return redirect()->route('admin.kategori.index')
-            ->with('success', 'Kategori soal berhasil dihapus.');
+            ->with('success', $successMessage);
     }
 }
