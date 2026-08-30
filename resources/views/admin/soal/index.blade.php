@@ -6,7 +6,7 @@
 @section('content')
     <div x-data="soalIndexPage()" class="space-y-6">
 
-        <!-- CARD HEADER (TOMBOL 1 KOLOM DI MOBILE) -->
+        <!-- CARD HEADER -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex items-start gap-3">
                 <svg class="w-9 h-10 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -23,7 +23,7 @@
                 </div>
             </div>
 
-            <!-- BUTTON GROUP 1 KOLOM DI MOBILE -->
+            <!-- BUTTON GROUP -->
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 w-full lg:w-auto">
                 <button @click="aiModal = true"
                         type="button"
@@ -90,7 +90,7 @@
                 <h3 class="text-sm font-bold text-slate-800">Daftar Pertanyaan</h3>
 
                 <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-                    <!-- FILTER KATEGORI (AJAX INSTAN) -->
+                    <!-- FILTER KATEGORI -->
                     <select x-model="selectedKategoriFilter"
                             @change="fetchData()"
                             class="w-full sm:w-52 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
@@ -100,7 +100,7 @@
                         @endforeach
                     </select>
 
-                    <!-- INPUT SEARCH (AJAX INSTAN) -->
+                    <!-- INPUT SEARCH -->
                     <div class="w-full sm:w-64 relative">
                         <input type="text"
                                x-model="searchQuery"
@@ -122,10 +122,10 @@
                 </div>
             </div>
 
-            <!-- CONTAINER WRAPPER TABEL -->
+            <!-- TABEL -->
             <div id="tableWrapper" :class="{ 'opacity-50 pointer-events-none transition-opacity duration-200': isLoading }" class="relative">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
+                    <table class="w-full text-left border-collapse min-w-[750px]">
                         <thead>
                             <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                                 <th class="py-3.5 px-4 w-12 text-center">No</th>
@@ -143,6 +143,7 @@
                                         return $item->is_jawaban_benar;
                                     });
                                     $kunciHuruf = ($kunciIndex !== false) ? chr(65 + $kunciIndex) : '-';
+                                    $gambarUrl = $soal->gambar ? asset('storage/' . $soal->gambar) : null;
                                 @endphp
 
                                 <tr class="hover:bg-slate-50/80 transition-colors">
@@ -156,13 +157,8 @@
                                         </span>
                                     </td>
 
-                                    <td class="py-3.5 px-4 text-slate-800 max-w-lg">
-                                        @if($soal->gambar)
-                                            <div class="max-w-xs rounded-xl overflow-hidden border border-slate-200 mb-2">
-                                                <img src="{{ asset('storage/' . $soal->gambar) }}" alt="Gambar Soal" class="w-full h-auto object-cover">
-                                            </div>
-                                        @endif
-
+                                    <td class="py-3.5 px-4 text-slate-800 max-w-xl">
+                                        <!-- HANYA TEKS PERTANYAAN (TANPA THUMBNAIL GAMBAR) -->
                                         <div class="font-semibold leading-relaxed text-slate-900">
                                             {!! nl2br(e($soal->pertanyaan)) !!}
                                         </div>
@@ -179,7 +175,20 @@
                                     </td>
 
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                        <div class="flex items-center justify-center gap-2">
+                                        <div class="flex items-center justify-center gap-1.5">
+                                            <!-- TOMBOL IKON LIHAT GAMBAR (TAMPIL JIKA ADA GAMBAR) -->
+                                            @if($gambarUrl)
+                                                <button type="button"
+                                                        data-gambar="{{ $gambarUrl }}"
+                                                        @click="openImageModal($el.getAttribute('data-gambar'))"
+                                                        class="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-700 hover:text-white transition-colors cursor-pointer border border-slate-200"
+                                                        title="Lihat Gambar Soal">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                                    </svg>
+                                                </button>
+                                            @endif
+
                                             <a href="{{ route('admin.soal.edit', $soal->id) }}" class="p-2 rounded-full bg-brand-primary-light text-brand-primary hover:bg-brand-primary hover:text-white transition-colors" title="Edit Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                             </a>
@@ -201,7 +210,7 @@
                     </table>
                 </div>
 
-                <!-- FOOTER TABEL & PAGINASI NATIVE REFRESH -->
+                <!-- FOOTER TABEL & PAGINASI -->
                 <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                     <div class="text-slate-500 font-medium text-center sm:text-left text-[11px] sm:text-xs">
                         Menampilkan <span class="font-bold text-slate-800">{{ $soals->firstItem() ?? 0 }}</span> - <span class="font-bold text-slate-800">{{ $soals->lastItem() ?? 0 }}</span> dari <span class="font-bold text-slate-800">{{ $soals->total() }}</span> soal
@@ -215,7 +224,6 @@
                         @endphp
 
                         <div class="pagination-wrapper flex items-center justify-center gap-1.5 w-full sm:w-auto">
-                            <!-- PREV -->
                             @if ($soals->onFirstPage())
                                 <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100/70 cursor-not-allowed select-none">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
@@ -226,7 +234,6 @@
                                 </a>
                             @endif
 
-                            <!-- NUMBERS -->
                             <div class="flex items-center gap-1">
                                 @if ($currentPage > $window + 1)
                                     <a href="{{ $soals->url(1) }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition-all">1</a>
@@ -255,7 +262,6 @@
                                 @endif
                             </div>
 
-                            <!-- NEXT -->
                             @if ($soals->hasMorePages())
                                 <a href="{{ $soals->nextPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:text-indigo-600 transition-all shadow-xs">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
@@ -270,6 +276,33 @@
                 </div>
             </div>
         </div>
+
+        <!-- MODAL PREVIEW GAMBAR SOAL -->
+        <template x-teleport="body">
+            <div x-show="imageModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+                <div @click.outside="imageModal = false" class="bg-white rounded-3xl w-full max-w-2xl p-5 space-y-4 shadow-2xl border border-slate-100 my-auto relative">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <div class="p-1.5 rounded-full bg-indigo-50 text-indigo-600">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            </div>
+                            <h3 class="text-sm font-bold text-slate-800">Lampiran Gambar Soal</h3>
+                        </div>
+                        <button type="button" @click="imageModal = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold leading-none cursor-pointer">&times;</button>
+                    </div>
+
+                    <div class="max-h-[70vh] overflow-auto flex items-center justify-center bg-slate-50/70 rounded-2xl border border-slate-100 p-3">
+                        <img :src="previewImageUrl" alt="Gambar Soal" class="max-w-full max-h-[60vh] h-auto object-contain rounded-xl shadow-xs">
+                    </div>
+
+                    <div class="flex justify-end pt-1">
+                        <button type="button" @click="imageModal = false" class="px-5 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-xs hover:bg-slate-200 transition-colors cursor-pointer">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
 
         <!-- MODAL GENERATE AI -->
         <template x-teleport="body">
@@ -404,6 +437,9 @@
                 deleteModal: false,
                 importModal: false,
                 aiModal: false,
+                imageModal: false,
+
+                previewImageUrl: '',
 
                 isDeleting: false,
                 isImporting: false,
@@ -412,16 +448,22 @@
 
                 actionMessage: { text: '', type: '' },
 
-                searchQuery: {!! json_encode($search ?? '') !!},
-                selectedKategoriFilter: {!! json_encode($kategoriId ?? '') !!},
+                searchQuery: @json($search ?? ''),
+                selectedKategoriFilter: @json($kategoriId ?? ''),
                 deleteTargetId: '',
+
+                openImageModal(url) {
+                    if (!url) return;
+                    this.previewImageUrl = url;
+                    this.imageModal = true;
+                },
 
                 async fetchData() {
                     this.isLoading = true;
                     const query = this.searchQuery ? String(this.searchQuery).trim() : '';
                     const kat = this.selectedKategoriFilter ? String(this.selectedKategoriFilter) : '';
 
-                    let baseUrl = {!! json_encode(route('admin.soal.index')) !!};
+                    let baseUrl = @json(route('admin.soal.index'));
                     let params = new URLSearchParams();
 
                     if (query) params.append('search', query);
@@ -473,13 +515,13 @@
                 async submitDelete() {
                     if (!this.deleteTargetId) return;
                     this.isDeleting = true;
-                    const deleteUrl = {!! json_encode(url('admin/soal')) !!} + '/' + this.deleteTargetId;
+                    const deleteUrl = @json(url('admin/soal')) + '/' + this.deleteTargetId;
 
                     try {
                         let response = await fetch(deleteUrl, {
                             method: 'POST',
                             headers: {
-                                'X-CSRF-TOKEN': {!! json_encode(csrf_token()) !!},
+                                'X-CSRF-TOKEN': @json(csrf_token()),
                                 'X-Requested-With': 'XMLHttpRequest',
                                 'Content-Type': 'application/json',
                                 'Accept': 'application/json'
