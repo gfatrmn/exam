@@ -25,6 +25,7 @@ class Peserta extends Authenticatable
         'nomor_telepon',
         'asal_instansi',
         'password',
+        'plain_password',
     ];
 
     /**

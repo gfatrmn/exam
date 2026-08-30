@@ -68,6 +68,7 @@ class PesertaController extends Controller
                 'nomor_telepon' => trim($validated['nomor_telepon']),
                 'asal_instansi' => $validated['asal_instansi'] ? strip_tags($validated['asal_instansi']) : null,
                 'password' => Hash::make($randomPassword),
+                'plain_password' => $randomPassword, // Disimpan untuk pengiriman via WA
             ]);
 
             AuditLog::log(
@@ -91,7 +92,6 @@ class PesertaController extends Controller
 
     /**
      * Import data peserta massal dari file Excel (.xlsx, .xls) atau CSV.
-     * Menggunakan package Maatwebsite\Excel untuk parsing performa tinggi dan validasi otomatis.
      */
     public function import(Request $request)
     {
@@ -104,7 +104,6 @@ class PesertaController extends Controller
         ]);
 
         try {
-            // Impor menggunakan class App\Imports\PesertaImport
             Excel::import(new PesertaImport, $request->file('file_excel'));
 
             return redirect()->route('admin.peserta.index')
@@ -199,7 +198,6 @@ class PesertaController extends Controller
      */
     public function bulkDelete(Request $request)
     {
-        // 1. Validasi Input (Max 1000 ID per siklus untuk proteksi performa DB)
         $validated = $request->validate([
             'ids' => 'required|array|min:1|max:1000',
             'ids.*' => 'required|string|exists:peserta,id',
@@ -212,9 +210,7 @@ class PesertaController extends Controller
         $ids = $validated['ids'];
 
         try {
-            // 2. Jalankan Operasi dalam DB Transaction untuk Integritas Data
             $deletedCount = DB::transaction(function () use ($ids) {
-                // Eksekusi Hapus Direct Massal via Single Query WHERE IN
                 return Peserta::whereIn('id', $ids)->delete();
             });
 
@@ -224,7 +220,6 @@ class PesertaController extends Controller
                 ['count' => $deletedCount, 'ids' => $ids]
             );
 
-            // 3. Response AJAX JSON
             return response()->json([
                 'success' => true,
                 'message' => "Berhasil menghapus {$deletedCount} data peserta.",
@@ -250,6 +245,7 @@ class PesertaController extends Controller
 
         $peserta->update([
             'password' => Hash::make($newPassword),
+            'plain_password' => $newPassword, // Update plain_password agar sinkron dengan WA
         ]);
 
         AuditLog::log(
@@ -274,7 +270,7 @@ class PesertaController extends Controller
      */
     private function generateUniqueNomorPeserta(): string
     {
-        $datePrefix = 'PKL-'.now()->format('Ymd').'-';
+        $datePrefix = 'PKL-'.now()->format('Ym').'-';
 
         do {
             $random = strtoupper(Str::random(4));

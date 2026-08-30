@@ -6,7 +6,7 @@
 @section('content')
     <div x-data="pesertaIndexPage()" class="space-y-6">
 
-        <!-- CARD HEADER (TOMBOL 1 KOLOM DI MOBILE) -->
+        <!-- CARD HEADER -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex items-start gap-3">
                 <svg class="w-9 h-10 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -18,12 +18,12 @@
                         Data Peserta
                     </h2>
                     <p class="text-xs text-slate-500 leading-normal">
-                        Kelola akun peserta, nomor kontak, dan impor data massal.
+                        Kelola akun peserta, nomor kontak, kirim kredensial WA, dan impor data massal.
                     </p>
                 </div>
             </div>
 
-            <!-- BUTTON GROUP (FULL WIDTH 1 KOLOM DI MOBILE, PARALEL DI TABLET/DESKTOP) -->
+            <!-- BUTTON GROUP -->
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 w-full lg:w-auto">
                 <button @click="openImportModal()"
                         type="button"
@@ -52,7 +52,7 @@
              class="bg-indigo-900 text-white p-3.5 px-5 rounded-2xl shadow-xl flex items-center justify-between gap-4">
             <div class="flex items-center gap-3">
                 <span class="bg-indigo-800 text-indigo-200 text-xs font-bold px-3 py-1 rounded-full border border-indigo-700/60" x-text="selectedIds.length + ' Peserta Terpilih'"></span>
-                <p class="text-xs text-indigo-100 hidden sm:block font-medium">Data terpilih tersimpan meskipun Anda melakukan pencarian.</p>
+                <p class="text-xs text-indigo-100 hidden sm:block font-medium">Pilih tindakan massal untuk peserta terpilih.</p>
             </div>
 
             <div class="flex items-center gap-2">
@@ -147,22 +147,46 @@
             <!-- CONTAINER WRAPPER UNTUK REPLACE TABEL -->
             <div id="tableWrapper" :class="{ 'opacity-50 pointer-events-none transition-opacity duration-200': isLoading }" class="relative">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
+                    <table class="w-full text-left border-collapse min-w-[800px]">
                         <thead>
                             <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                                 <th class="py-3.5 px-4 w-10 text-center">
                                     <input type="checkbox" @change="toggleSelectAll($event)" :checked="isAllSelected()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
                                 </th>
-                                <th class="py-3.5 px-4">No. Peserta</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">No. Peserta</th>
                                 <th class="py-3.5 px-4">Nama Lengkap</th>
                                 <th class="py-3.5 px-4">Email</th>
-                                <th class="py-3.5 px-4">No. Telepon</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">No. Telepon</th>
                                 <th class="py-3.5 px-4">Asal Instansi</th>
-                                <th class="py-3.5 px-4 text-center">Aksi</th>
+                                <th class="py-3.5 px-4 text-center whitespace-nowrap">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-xs">
                             @forelse ($pesertas as $peserta)
+                                @php
+                                    // PASSWORD PLAIN DARI FIELD ATAU FALLBACK
+                                    $plainPassword = $peserta->plain_password ?? '[RESET UNTUK MELIHAT]';
+
+                                    // FORMAT TELEPON INTERNASIONAL (62)
+                                    $rawPhone = preg_replace('/[^0-9]/', '', $peserta->nomor_telepon ?? '');
+                                    $cleanPhone = str_starts_with($rawPhone, '0') ? '62' . substr($rawPhone, 1) : $rawPhone;
+
+                                    $loginUrl = route('login');
+
+                                    // TEMPLATE PESAN WA: NO PESERTA, NAMA PESERTA, PASSWORD, DAN LINK PORTAL
+                                    $waText = "Halo *" . e($peserta->nama_lengkap) . "*,\n\n"
+                                        . "Berikut adalah data akun Anda untuk mengikuti Seleksi PKL:\n"
+                                        . "-----------------------------------\n"
+                                        . "📌 *No. Peserta:* " . $peserta->nomor_peserta . "\n"
+                                        . "👤 *Nama Peserta:* " . $peserta->nama_lengkap . "\n"
+                                        . "🔑 *Password:* " . $plainPassword . "\n"
+                                        . "🌐 *Link Portal:* " . $loginUrl . "\n"
+                                        . "-----------------------------------\n\n"
+                                        . "Harap simpan informasi akun ini dengan baik dan gunakan untuk masuk ke portal.";
+
+                                    $waUrl = $cleanPhone ? "https://wa.me/" . $cleanPhone . "?text=" . urlencode($waText) : null;
+                                @endphp
+
                                 <tr class="hover:bg-slate-50/80 transition-colors group">
                                     <td class="py-3.5 px-4 text-center">
                                         <input type="checkbox"
@@ -180,7 +204,7 @@
                                     <td class="py-3.5 px-4 text-slate-700 font-medium">
                                         {{ $peserta->email }}
                                     </td>
-                                    <td class="py-3.5 px-4 text-slate-600 font-mono">
+                                    <td class="py-3.5 px-4 text-slate-600 font-mono whitespace-nowrap">
                                         {{ $peserta->nomor_telepon ?? '—' }}
                                     </td>
                                     <td class="py-3.5 px-4 text-slate-600">
@@ -188,7 +212,29 @@
                                     </td>
 
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                        <div class="flex items-center justify-center gap-2">
+                                        <div class="flex items-center justify-center gap-1.5">
+                                            <!-- TOMBOL WA -->
+                                            @if($waUrl)
+                                                <a href="{{ $waUrl }}"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="p-2 rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer border border-emerald-100"
+                                                   title="Kirim Akun via WhatsApp">
+                                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                                        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
+                                                    </svg>
+                                                </a>
+                                            @endif
+
+                                            <!-- TOMBOL RESET PASSWORD -->
+                                            <button @click="resetPassword('{{ $peserta->id }}', '{{ $peserta->nama_lengkap }}')"
+                                                    type="button"
+                                                    class="p-2 rounded-full bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white transition-all cursor-pointer border border-amber-100"
+                                                    title="Reset Password">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                                            </button>
+
+                                            <!-- TOMBOL EDIT -->
                                             <button @click="openEditModal({{ json_encode([
                                                         'id' => (string)$peserta->id,
                                                         'nomor_peserta' => $peserta->nomor_peserta,
@@ -203,7 +249,7 @@
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                             </button>
 
-                                            <!-- ATRIBUT DATA-NAMA DIPAKAI UNTUK MENCEGAH EROR OVERLAY CLICK STACK -->
+                                            <!-- TOMBOL HAPUS -->
                                             <button @click="openDeleteModal('{{ $peserta->id }}', $el.getAttribute('data-nama'))"
                                                     data-nama="{{ $peserta->nama_lengkap }}"
                                                     type="button"
@@ -229,7 +275,7 @@
                     </table>
                 </div>
 
-                <!-- FOOTER TABEL & PAGINASI NATIVE REFRESH -->
+                <!-- FOOTER TABEL & PAGINASI -->
                 <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                     <div class="text-slate-500 font-medium text-center sm:text-left">
                         Menampilkan <span class="font-bold text-slate-800">{{ $pesertas->firstItem() ?? 0 }}</span> - <span class="font-bold text-slate-800">{{ $pesertas->lastItem() ?? 0 }}</span> dari <span class="font-bold text-slate-800">{{ $pesertas->total() }}</span> peserta
@@ -407,7 +453,7 @@
             </div>
         </template>
 
-        <!-- MODAL KONFIRMASI HAPUS PESERTA (SINGLE) -->
+        <!-- MODAL HAPUS PESERTA -->
         <template x-teleport="body">
             <div x-show="deleteModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
                 <div @click.outside="deleteModal = false" class="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl border border-slate-100 my-auto text-center">
@@ -439,7 +485,7 @@
             </div>
         </template>
 
-        <!-- MODAL KONFIRMASI HAPUS MASAL (BULK) -->
+        <!-- MODAL HAPUS MASAL -->
         <template x-teleport="body">
             <div x-show="bulkDeleteModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
                 <div @click.outside="bulkDeleteModal = false" class="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl border border-slate-100 my-auto text-center">
@@ -590,6 +636,36 @@
                     if (this.selectedIds.length === 0) return;
                     this.isBulkDeleting = false;
                     this.bulkDeleteModal = true;
+                },
+
+                async resetPassword(id, nama) {
+                    if (!confirm(`Reset password untuk peserta ${nama}?`)) return;
+
+                    const resetUrl = @json(url('admin/peserta')) + '/' + id + '/reset-password';
+
+                    try {
+                        let response = await fetch(resetUrl, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': @json(csrf_token()),
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            }
+                        });
+
+                        let resData = await response.json();
+
+                        if (response.ok && resData.success) {
+                            alert(`Password berhasil direset!\nPassword Baru: ${resData.new_password}`);
+                            window.location.reload();
+                        } else {
+                            alert(resData.message || 'Gagal mereset password.');
+                        }
+                    } catch (error) {
+                        console.error('Error reset password:', error);
+                        alert('Terjadi kesalahan koneksi saat mereset password.');
+                    }
                 },
 
                 async submitDelete() {
