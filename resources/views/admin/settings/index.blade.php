@@ -4,7 +4,7 @@
 @section('header', 'Pengaturan Sistem')
 
 @section('content')
-<div class="max-w-4xl mx-auto space-y-6">
+<div class="max-w-4xl mx-auto space-y-6" x-data="settingsPage()">
 
     @if (session('success'))
         <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
@@ -15,7 +15,7 @@
         </div>
     @endif
 
-    <form action="{{ route('admin.settings.update') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+    <form action="{{ route('admin.settings.update') }}" method="POST" enctype="multipart/form-data" @submit="isSaving = true" class="space-y-6">
         @csrf
         @method('PUT')
 
@@ -38,7 +38,7 @@
 
             <div class="space-y-1.5">
                 <label for="welcome_message" class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider">
-                    Pesan Selamat Datang (Banner Dashboard) <span class="text-rose-500">*</span>
+                    Pesan Selamat Datang <span class="text-rose-500">*</span>
                 </label>
                 <textarea name="welcome_message" id="welcome_message" rows="3" required
                     class="w-full px-4 py-2.5 text-xs rounded-xl border border-slate-200 text-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition shadow-xs">{{ old('welcome_message', $settings['welcome_message']) }}</textarea>
@@ -96,8 +96,6 @@
         <div class="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs space-y-6"
             x-data="{
                 primary: '{{ old('primary_color', $settings['primary_color']) }}',
-                fromColor: '{{ old('hero_gradient_from', $settings['hero_gradient_from']) }}',
-                toColor: '{{ old('hero_gradient_to', $settings['hero_gradient_to']) }}',
                 fixHex(val) {
                     val = (val || '').trim();
                     return val.startsWith('#') ? val : '#' + val;
@@ -106,7 +104,7 @@
 
             <div class="border-b border-slate-100 pb-4">
                 <h3 class="text-base font-extrabold text-slate-900">Kustomisasi Tema &amp; Warna Portal</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Atur skema warna aksen aplikasi dan gaya tampilan banner.</p>
+                <p class="text-xs text-slate-500 mt-0.5">Atur skema warna aksen aplikasi dan gaya sidebar.</p>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -133,53 +131,13 @@
                         <option value="light" {{ old('sidebar_theme', $settings['sidebar_theme']) === 'light' ? 'selected' : '' }}>Light Mode (Terang)</option>
                     </select>
                 </div>
-
-                <!-- BANNER GRADIENT MULAI -->
-                <div class="space-y-1.5">
-                    <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider">
-                        Warna Gradient Banner (Mulai)
-                    </label>
-                    <div class="flex items-center gap-3">
-                        <input type="color" :value="fixHex(fromColor)" @input="fromColor = $event.target.value"
-                            class="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer shrink-0">
-                        <input type="text" x-model="fromColor" @blur="fromColor = fixHex(fromColor)" name="hero_gradient_from"
-                            class="w-full px-4 py-2.5 text-xs font-mono uppercase rounded-xl border border-slate-200 text-slate-800">
-                    </div>
-                </div>
-
-                <!-- BANNER GRADIENT SELESAI -->
-                <div class="space-y-1.5">
-                    <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider">
-                        Warna Gradient Banner (Selesai)
-                    </label>
-                    <div class="flex items-center gap-3">
-                        <input type="color" :value="fixHex(toColor)" @input="toColor = $event.target.value"
-                            class="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer shrink-0">
-                        <input type="text" x-model="toColor" @blur="toColor = fixHex(toColor)" name="hero_gradient_to"
-                            class="w-full px-4 py-2.5 text-xs font-mono uppercase rounded-xl border border-slate-200 text-slate-800">
-                    </div>
-                </div>
-            </div>
-
-            <!-- LIVE PREVIEW BANNER -->
-            <div class="space-y-1.5 pt-2">
-                <span class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">Live Preview Banner Hero</span>
-                <div class="p-5 rounded-2xl text-white shadow-sm flex items-center justify-between transition-all duration-200"
-                    :style="`background: linear-gradient(to right, ${fixHex(fromColor)}, ${fixHex(toColor)})`">
-                    <div class="space-y-1">
-                        <h4 class="text-sm font-black">Pratinjau Banner Hero</h4>
-                        <p class="text-[11px] opacity-80">Gaya warna gabungan yang akan tampil pada dashboard.</p>
-                    </div>
-                    <div class="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center font-bold text-xs">P</div>
-                </div>
             </div>
 
             <!-- BUTTON ACTIONS (RESET & SIMPAN) -->
             <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
-                <!-- TOMBOL RESET KE DEFAULT -->
-                <button type="button"
-                    onclick="if(confirm('Apakah Anda yakin ingin mengembalikan seluruh pengaturan identitas, logo, dan warna ke default pabrik?')) { document.getElementById('reset-settings-form').submit(); }"
-                    class="px-5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition cursor-pointer flex items-center gap-2">
+                <!-- TOMBOL BUKA MODAL RESET -->
+                <button type="button" @click="resetModal = true" :disabled="isSaving || isResetting"
+                    class="px-5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition cursor-pointer flex items-center gap-2 disabled:opacity-50">
                     <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
@@ -187,17 +145,79 @@
                 </button>
 
                 <!-- TOMBOL SIMPAN -->
-                <button type="submit"
-                    class="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-xs shadow-md shadow-brand-primary active:scale-[0.99] transition cursor-pointer">
-                    Simpan Pengaturan
+                <button type="submit" :disabled="isSaving || isResetting"
+                    class="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-xs shadow-md shadow-brand-primary active:scale-[0.99] transition cursor-pointer flex items-center gap-2 disabled:opacity-50">
+                    <template x-if="!isSaving">
+                        <span>Simpan Pengaturan</span>
+                    </template>
+                    <template x-if="isSaving">
+                        <span class="flex items-center gap-2">
+                            <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Menyimpan...
+                        </span>
+                    </template>
                 </button>
             </div>
         </div>
     </form>
 
-    <!-- FORM TERPISAH UNTUK RESET -->
-    <form id="reset-settings-form" action="{{ route('admin.settings.reset') }}" method="POST" class="hidden">
-        @csrf
-    </form>
+    <!-- MODAL KONFIRMASI RESET -->
+    <template x-teleport="body">
+        <div x-show="resetModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+            <div @click.outside="if(!isResetting) resetModal = false" class="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5 shadow-2xl border border-slate-100 my-auto text-center">
+                <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+
+                <div class="space-y-1">
+                    <h3 class="text-base font-bold text-slate-800">Kembalikan ke Default?</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        Seluruh pengaturan identitas instansi, logo, favicon, dan warna akan dikembalikan ke settingan awal pabrik.
+                    </p>
+                </div>
+
+                <form id="reset-settings-form" action="{{ route('admin.settings.reset') }}" method="POST" @submit="isResetting = true">
+                    @csrf
+                    <div class="flex justify-center gap-2.5 pt-2">
+                        <button type="button" @click="resetModal = false" :disabled="isResetting"
+                            class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition text-xs cursor-pointer disabled:opacity-50">
+                            Batal
+                        </button>
+
+                        <button type="submit" :disabled="isResetting"
+                            class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-md shadow-rose-500/20 transition text-xs flex items-center gap-2 cursor-pointer disabled:opacity-50">
+                            <template x-if="!isResetting">
+                                <span>Ya, Reset Sekarang</span>
+                            </template>
+                            <template x-if="isResetting">
+                                <span class="flex items-center gap-2">
+                                    <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    Mereset...
+                                </span>
+                            </template>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </template>
 </div>
+
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('settingsPage', () => ({
+            resetModal: false,
+            isSaving: false,
+            isResetting: false
+        }));
+    });
+</script>
 @endsection
