@@ -32,7 +32,6 @@ class AiQuestionGenerator
             . "'pertanyaan' (string), "
             . "'opsi_a' (string), 'opsi_b' (string), 'opsi_c' (string), 'opsi_d' (string), 'opsi_e' (string), "
             . "'kunci_jawaban' (hanya satu huruf kecil: 'a', 'b', 'c', 'd', atau 'e'), "
-            . "'pembahasan' (string penjelasan singkat), "
             . "'bobot_nilai' (integer, default 5).";
 
         try {
