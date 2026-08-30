@@ -4,134 +4,9 @@
 @section('header', 'Kelola Bank Soal Ujian')
 
 @section('content')
-    <div x-data="{
-            deleteModal: false,
-            importModal: false,
-            aiModal: false,
+    <div x-data="soalIndexPage()" class="space-y-6">
 
-            isDeleting: false,
-            isImporting: false,
-            isGeneratingAi: false,
-            isLoading: false,
-
-            actionMessage: { text: '', type: '' },
-
-            searchQuery: @json($search ?? ''),
-            selectedKategoriFilter: @json($kategoriId ?? ''),
-            currentPageUrl: window.location.href,
-
-            deleteTarget: { id: '', pertanyaan: '' },
-
-            async fetchData(url = null) {
-                this.isLoading = true;
-                const query = this.searchQuery.trim();
-                const kat = this.selectedKategoriFilter;
-
-                let targetUrl;
-
-                if (url) {
-                    let parsedUrl = new URL(url, window.location.origin);
-
-                    if (query) parsedUrl.searchParams.set('search', query);
-                    else parsedUrl.searchParams.delete('search');
-
-                    if (kat) parsedUrl.searchParams.set('kategori_id', kat);
-                    else parsedUrl.searchParams.delete('kategori_id');
-
-                    targetUrl = parsedUrl.toString();
-                } else {
-                    let baseUrl = '{{ route("admin.soal.index") }}';
-                    let params = new URLSearchParams();
-
-                    if (query) params.append('search', query);
-                    if (kat) params.append('kategori_id', kat);
-
-                    targetUrl = baseUrl + (params.toString() ? '?' + params.toString() : '');
-                }
-
-                try {
-                    let response = await fetch(targetUrl, {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                    });
-
-                    if (response.ok) {
-                        let htmlText = await response.text();
-                        let parser = new DOMParser();
-                        let doc = parser.parseFromString(htmlText, 'text/html');
-
-                        let newTable = doc.querySelector('#tableWrapper');
-                        if (newTable) {
-                            document.querySelector('#tableWrapper').innerHTML = newTable.innerHTML;
-                        }
-
-                        history.pushState(null, '', targetUrl);
-                        this.currentPageUrl = targetUrl;
-                    }
-                } catch (error) {
-                    console.error('Gagal mengambil data:', error);
-                } finally {
-                    this.isLoading = false;
-                }
-            },
-
-            clearFilter() {
-                this.searchQuery = '';
-                this.selectedKategoriFilter = '';
-                this.fetchData();
-            },
-
-            openDeleteModal(id, pertanyaan) {
-                this.deleteTarget = { id: id, pertanyaan: pertanyaan };
-                this.isDeleting = false;
-                this.deleteModal = true;
-            },
-
-            async submitDelete() {
-                this.isDeleting = true;
-                const deleteUrl = '{{ url("admin/soal") }}/' + this.deleteTarget.id;
-
-                try {
-                    let response = await fetch(deleteUrl, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            _method: 'DELETE'
-                        })
-                    });
-
-                    if (response.ok) {
-                        this.deleteModal = false;
-                        await this.fetchData(this.currentPageUrl);
-
-                        this.actionMessage = {
-                            text: 'Soal telah berhasil dihapus dari bank soal.',
-                            type: 'success'
-                        };
-                    } else {
-                        this.actionMessage = {
-                            text: 'Gagal menghapus data soal dari server.',
-                            type: 'error'
-                        };
-                    }
-                } catch (error) {
-                    console.error('Error delete:', error);
-                    this.actionMessage = {
-                        text: 'Terjadi kesalahan jaringan saat menghapus data.',
-                        type: 'error'
-                    };
-                } finally {
-                    this.isDeleting = false;
-                }
-            }
-         }"
-         class="space-y-6">
-
-        <!-- CARD HEADER (TOMBOL HEADER 3 BARIS 1 KOLOM DI MOBILE) -->
+        <!-- CARD HEADER (TOMBOL 1 KOLOM DI MOBILE) -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex items-start gap-3">
                 <svg class="w-9 h-10 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -148,7 +23,7 @@
                 </div>
             </div>
 
-            <!-- CONTAINER TOMBOL AKSI HEADER (3 BARIS 1 KOLOM DI MOBILE via flex-col w-full sm:w-auto sm:flex-row) -->
+            <!-- BUTTON GROUP 1 KOLOM DI MOBILE -->
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 w-full lg:w-auto">
                 <button @click="aiModal = true"
                         type="button"
@@ -215,7 +90,7 @@
                 <h3 class="text-sm font-bold text-slate-800">Daftar Pertanyaan</h3>
 
                 <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-                    <!-- FILTER KATEGORI -->
+                    <!-- FILTER KATEGORI (AJAX INSTAN) -->
                     <select x-model="selectedKategoriFilter"
                             @change="fetchData()"
                             class="w-full sm:w-52 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
@@ -225,7 +100,7 @@
                         @endforeach
                     </select>
 
-                    <!-- INPUT SEARCH -->
+                    <!-- INPUT SEARCH (AJAX INSTAN) -->
                     <div class="w-full sm:w-64 relative">
                         <input type="text"
                                x-model="searchQuery"
@@ -247,8 +122,8 @@
                 </div>
             </div>
 
-            <!-- CONTAINER WRAPPER UNTUK REPLACE TABEL & PAGINASI -->
-            <div id="tableWrapper">
+            <!-- CONTAINER WRAPPER TABEL -->
+            <div id="tableWrapper" :class="{ 'opacity-50 pointer-events-none transition-opacity duration-200': isLoading }" class="relative">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
@@ -308,7 +183,8 @@
                                             <a href="{{ route('admin.soal.edit', $soal->id) }}" class="p-2 rounded-full bg-brand-primary-light text-brand-primary hover:bg-brand-primary hover:text-white transition-colors" title="Edit Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                             </a>
-                                            <button @click="openDeleteModal('{{ $soal->id }}', {{ json_encode($soal->pertanyaan) }})" type="button" class="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer" title="Hapus Soal">
+
+                                            <button @click="openDeleteModal('{{ $soal->id }}')" type="button" class="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer" title="Hapus Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                             </button>
                                         </div>
@@ -325,7 +201,7 @@
                     </table>
                 </div>
 
-                <!-- FOOTER TABEL: PAGINASI DENGAN 1 NOMOR SEBELUM & SESUDAH (WINDOW = 1) -->
+                <!-- FOOTER TABEL & PAGINASI NATIVE REFRESH -->
                 <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                     <div class="text-slate-500 font-medium text-center sm:text-left text-[11px] sm:text-xs">
                         Menampilkan <span class="font-bold text-slate-800">{{ $soals->firstItem() ?? 0 }}</span> - <span class="font-bold text-slate-800">{{ $soals->lastItem() ?? 0 }}</span> dari <span class="font-bold text-slate-800">{{ $soals->total() }}</span> soal
@@ -335,11 +211,11 @@
                         @php
                             $currentPage = $soals->currentPage();
                             $lastPage = $soals->lastPage();
-                            $window = 1; // 1 ANGKA SEBELUM DAN 1 ANGKA SESUDAH HALAMAN AKTIF
+                            $window = 1;
                         @endphp
 
                         <div class="pagination-wrapper flex items-center justify-center gap-1.5 w-full sm:w-auto">
-                            <!-- TOMBOL PREV -->
+                            <!-- PREV -->
                             @if ($soals->onFirstPage())
                                 <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100/70 cursor-not-allowed select-none">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
@@ -350,9 +226,8 @@
                                 </a>
                             @endif
 
-                            <!-- DERETAN ANGKA (1 SEBELUM & 1 SESUDAH, TERMASUK PADA MOBILE) -->
+                            <!-- NUMBERS -->
                             <div class="flex items-center gap-1">
-                                {{-- Halaman Pertama --}}
                                 @if ($currentPage > $window + 1)
                                     <a href="{{ $soals->url(1) }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition-all">1</a>
                                     @if ($currentPage > $window + 2)
@@ -360,7 +235,6 @@
                                     @endif
                                 @endif
 
-                                {{-- Rentang 1 Sebelum, Aktif, dan 1 Sesudah --}}
                                 @for ($page = max(1, $currentPage - $window); $page <= min($lastPage, $currentPage + $window); $page++)
                                     @if ($page == $currentPage)
                                         <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white bg-indigo-600 shadow-md shadow-indigo-600/20 select-none">
@@ -373,7 +247,6 @@
                                     @endif
                                 @endfor
 
-                                {{-- Halaman Terakhir --}}
                                 @if ($currentPage < $lastPage - $window)
                                     @if ($currentPage < $lastPage - $window - 1)
                                         <span class="w-4 h-8 flex items-center justify-center text-xs text-slate-400 font-bold select-none">...</span>
@@ -382,7 +255,7 @@
                                 @endif
                             </div>
 
-                            <!-- TOMBOL NEXT -->
+                            <!-- NEXT -->
                             @if ($soals->hasMorePages())
                                 <a href="{{ $soals->nextPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:text-indigo-600 transition-all shadow-xs">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
@@ -524,22 +397,118 @@
         </template>
     </div>
 
-    <!-- SCRIPT INTERCEPT PAGINASI AJAX TANPA REFRESH HALAMAN -->
+    <!-- SCRIPT ALPINE DATA -->
     <script>
-        document.addEventListener('click', function (e) {
-            const link = e.target.closest('.pagination-wrapper a');
-            if (link) {
-                e.preventDefault();
-                const targetUrl = link.getAttribute('href');
-                if (!targetUrl || targetUrl === '#') return;
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('soalIndexPage', () => ({
+                deleteModal: false,
+                importModal: false,
+                aiModal: false,
 
-                const alpineComponent = Alpine.$data(document.querySelector('[x-data]'));
-                if (alpineComponent && typeof alpineComponent.fetchData === 'function') {
-                    alpineComponent.fetchData(targetUrl);
-                } else {
-                    window.location.href = targetUrl;
+                isDeleting: false,
+                isImporting: false,
+                isGeneratingAi: false,
+                isLoading: false,
+
+                actionMessage: { text: '', type: '' },
+
+                searchQuery: {!! json_encode($search ?? '') !!},
+                selectedKategoriFilter: {!! json_encode($kategoriId ?? '') !!},
+                deleteTargetId: '',
+
+                async fetchData() {
+                    this.isLoading = true;
+                    const query = this.searchQuery ? String(this.searchQuery).trim() : '';
+                    const kat = this.selectedKategoriFilter ? String(this.selectedKategoriFilter) : '';
+
+                    let baseUrl = {!! json_encode(route('admin.soal.index')) !!};
+                    let params = new URLSearchParams();
+
+                    if (query) params.append('search', query);
+                    if (kat) params.append('kategori_id', kat);
+
+                    let targetUrl = baseUrl + (params.toString() ? '?' + params.toString() : '');
+
+                    try {
+                        let response = await fetch(targetUrl, {
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'text/html'
+                            }
+                        });
+
+                        if (response.ok) {
+                            let htmlText = await response.text();
+                            let parser = new DOMParser();
+                            let doc = parser.parseFromString(htmlText, 'text/html');
+
+                            let newContent = doc.querySelector('#tableWrapper');
+                            let currentContent = document.getElementById('tableWrapper');
+
+                            if (newContent && currentContent) {
+                                currentContent.innerHTML = newContent.innerHTML;
+                            }
+
+                            history.pushState(null, '', targetUrl);
+                        }
+                    } catch (error) {
+                        console.error('Gagal mengambil data:', error);
+                    } finally {
+                        this.isLoading = false;
+                    }
+                },
+
+                clearFilter() {
+                    this.searchQuery = '';
+                    this.selectedKategoriFilter = '';
+                    this.fetchData();
+                },
+
+                openDeleteModal(id) {
+                    this.deleteTargetId = id;
+                    this.isDeleting = false;
+                    this.deleteModal = true;
+                },
+
+                async submitDelete() {
+                    if (!this.deleteTargetId) return;
+                    this.isDeleting = true;
+                    const deleteUrl = {!! json_encode(url('admin/soal')) !!} + '/' + this.deleteTargetId;
+
+                    try {
+                        let response = await fetch(deleteUrl, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': {!! json_encode(csrf_token()) !!},
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                _method: 'DELETE'
+                            })
+                        });
+
+                        if (response.ok) {
+                            this.deleteModal = false;
+                            window.location.reload();
+                        } else {
+                            this.actionMessage = {
+                                text: 'Gagal menghapus data soal dari server.',
+                                type: 'error'
+                            };
+                        }
+                    } catch (error) {
+                        console.error('Error delete:', error);
+                        this.actionMessage = {
+                            text: 'Terjadi kesalahan jaringan saat menghapus data.',
+                            type: 'error'
+                        };
+                    } finally {
+                        this.isDeleting = false;
+                    }
                 }
-            }
+            }));
         });
     </script>
 @endsection
