@@ -14,16 +14,14 @@
             isGeneratingAi: false,
             isLoading: false,
 
-            // State Notifikasi Dinamis via AJAX (Tanpa Auto-Dismiss)
             actionMessage: { text: '', type: '' },
 
-            searchQuery: '{{ addslashes($search ?? '') }}',
-            selectedKategoriFilter: '{{ $kategoriId ?? '' }}',
+            searchQuery: @json($search ?? ''),
+            selectedKategoriFilter: @json($kategoriId ?? ''),
             currentPageUrl: window.location.href,
 
             deleteTarget: { id: '', pertanyaan: '' },
 
-            // Real-time Fetch Data / Search / Filter Kategori / Paginasi VIA AJAX
             async fetchData(url = null) {
                 this.isLoading = true;
                 const query = this.searchQuery.trim();
@@ -32,7 +30,6 @@
                 let targetUrl;
 
                 if (url) {
-                    // Dipanggil dari klik link Paginasi
                     let parsedUrl = new URL(url, window.location.origin);
 
                     if (query) parsedUrl.searchParams.set('search', query);
@@ -43,7 +40,6 @@
 
                     targetUrl = parsedUrl.toString();
                 } else {
-                    // Dipanggil dari filter dropdown Kategori atau input Search
                     let baseUrl = '{{ route("admin.soal.index") }}';
                     let params = new URLSearchParams();
 
@@ -90,7 +86,6 @@
                 this.deleteModal = true;
             },
 
-            // PROSES HAPUS SOAL VIA AJAX
             async submitDelete() {
                 this.isDeleting = true;
                 const deleteUrl = '{{ url("admin/soal") }}/' + this.deleteTarget.id;
@@ -113,7 +108,6 @@
                         this.deleteModal = false;
                         await this.fetchData(this.currentPageUrl);
 
-                        // NOTIFIKASI SUKSES HAPUS (PERMANEN SAMPAI DITUTUP MANUAL)
                         this.actionMessage = {
                             text: 'Soal telah berhasil dihapus dari bank soal.',
                             type: 'success'
@@ -137,7 +131,7 @@
          }"
          class="space-y-6">
 
-        <!-- CARD HEADER -->
+        <!-- CARD HEADER (TOMBOL HEADER 3 BARIS 1 KOLOM DI MOBILE) -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex items-start gap-3">
                 <svg class="w-9 h-10 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -154,30 +148,31 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <!-- CONTAINER TOMBOL AKSI HEADER (3 BARIS 1 KOLOM DI MOBILE via flex-col w-full sm:w-auto sm:flex-row) -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 w-full lg:w-auto">
                 <button @click="aiModal = true"
                         type="button"
-                        class="px-4 py-2.5 rounded-full bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center gap-2 cursor-pointer">
+                        class="w-full sm:w-auto px-4 py-2.5 rounded-full bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 shadow-md shadow-purple-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     Generate AI
                 </button>
 
                 <button @click="importModal = true"
                         type="button"
-                        class="px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2 cursor-pointer">
+                        class="w-full sm:w-auto px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                     Import Excel
                 </button>
 
                 <a href="{{ route('admin.soal.create') }}"
-                   class="px-4 py-2.5 rounded-full bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-dark shadow-md shadow-brand-primary transition-all flex items-center gap-2">
+                   class="w-full sm:w-auto px-4 py-2.5 rounded-full bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-dark shadow-md shadow-brand-primary transition-all flex items-center justify-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     Tambah Soal
                 </a>
             </div>
         </div>
 
-        <!-- NOTIFIKASI DINAMIS (AJAX HAPUS / SYSTEM SESSION) -->
+        <!-- NOTIFIKASI DINAMIS -->
         <div x-show="actionMessage.text" x-cloak class="transition-all">
             <div :class="actionMessage.type === 'success' ? 'bg-emerald-50/90 border-emerald-200 text-emerald-800' : 'bg-rose-50/90 border-rose-200 text-rose-800'"
                  class="p-4 rounded-2xl border text-xs font-medium flex items-center justify-between shadow-sm animate-fade-in">
@@ -269,7 +264,6 @@
                         <tbody class="divide-y divide-slate-100 text-xs">
                             @forelse ($soals as $index => $soal)
                                 @php
-                                    // Menghitung huruf kunci dari relasi pilihanJawabans (0 = A, 1 = B, dst)
                                     $kunciIndex = $soal->pilihanJawabans->search(function($item) {
                                         return $item->is_jawaban_benar;
                                     });
@@ -314,7 +308,7 @@
                                             <a href="{{ route('admin.soal.edit', $soal->id) }}" class="p-2 rounded-full bg-brand-primary-light text-brand-primary hover:bg-brand-primary hover:text-white transition-colors" title="Edit Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                             </a>
-                                            <button @click="openDeleteModal('{{ $soal->id }}', '{{ addslashes($soal->pertanyaan) }}')" type="button" class="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer" title="Hapus Soal">
+                                            <button @click="openDeleteModal('{{ $soal->id }}', {{ json_encode($soal->pertanyaan) }})" type="button" class="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer" title="Hapus Soal">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                             </button>
                                         </div>
@@ -331,17 +325,23 @@
                     </table>
                 </div>
 
-                <!-- FOOTER TABEL: TEKS INFO + PAGINASI CUSTOM RAPI -->
+                <!-- FOOTER TABEL: PAGINASI DENGAN 1 NOMOR SEBELUM & SESUDAH (WINDOW = 1) -->
                 <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                    <div class="text-slate-500 font-medium text-center sm:text-left">
+                    <div class="text-slate-500 font-medium text-center sm:text-left text-[11px] sm:text-xs">
                         Menampilkan <span class="font-bold text-slate-800">{{ $soals->firstItem() ?? 0 }}</span> - <span class="font-bold text-slate-800">{{ $soals->lastItem() ?? 0 }}</span> dari <span class="font-bold text-slate-800">{{ $soals->total() }}</span> soal
                     </div>
 
                     @if ($soals->hasPages())
-                        <div class="pagination-wrapper flex items-center justify-center gap-1.5">
-                            {{-- Previous Page Link --}}
+                        @php
+                            $currentPage = $soals->currentPage();
+                            $lastPage = $soals->lastPage();
+                            $window = 1; // 1 ANGKA SEBELUM DAN 1 ANGKA SESUDAH HALAMAN AKTIF
+                        @endphp
+
+                        <div class="pagination-wrapper flex items-center justify-center gap-1.5 w-full sm:w-auto">
+                            <!-- TOMBOL PREV -->
                             @if ($soals->onFirstPage())
-                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100 cursor-not-allowed">
+                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100/70 cursor-not-allowed select-none">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                                 </span>
                             @else
@@ -350,26 +350,45 @@
                                 </a>
                             @endif
 
-                            {{-- Pagination Elements --}}
-                            @foreach ($soals->getUrlRange(1, $soals->lastPage()) as $page => $url)
-                                @if ($page == $soals->currentPage())
-                                    <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white bg-brand-primary shadow-md shadow-brand-primary">
-                                        {{ $page }}
-                                    </span>
-                                @else
-                                    <a href="{{ $url }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition-all">
-                                        {{ $page }}
-                                    </a>
+                            <!-- DERETAN ANGKA (1 SEBELUM & 1 SESUDAH, TERMASUK PADA MOBILE) -->
+                            <div class="flex items-center gap-1">
+                                {{-- Halaman Pertama --}}
+                                @if ($currentPage > $window + 1)
+                                    <a href="{{ $soals->url(1) }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition-all">1</a>
+                                    @if ($currentPage > $window + 2)
+                                        <span class="w-4 h-8 flex items-center justify-center text-xs text-slate-400 font-bold select-none">...</span>
+                                    @endif
                                 @endif
-                            @endforeach
 
-                            {{-- Next Page Link --}}
+                                {{-- Rentang 1 Sebelum, Aktif, dan 1 Sesudah --}}
+                                @for ($page = max(1, $currentPage - $window); $page <= min($lastPage, $currentPage + $window); $page++)
+                                    @if ($page == $currentPage)
+                                        <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white bg-indigo-600 shadow-md shadow-indigo-600/20 select-none">
+                                            {{ $page }}
+                                        </span>
+                                    @else
+                                        <a href="{{ $soals->url($page) }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition-all">
+                                            {{ $page }}
+                                        </a>
+                                    @endif
+                                @endfor
+
+                                {{-- Halaman Terakhir --}}
+                                @if ($currentPage < $lastPage - $window)
+                                    @if ($currentPage < $lastPage - $window - 1)
+                                        <span class="w-4 h-8 flex items-center justify-center text-xs text-slate-400 font-bold select-none">...</span>
+                                    @endif
+                                    <a href="{{ $soals->url($lastPage) }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition-all">{{ $lastPage }}</a>
+                                @endif
+                            </div>
+
+                            <!-- TOMBOL NEXT -->
                             @if ($soals->hasMorePages())
                                 <a href="{{ $soals->nextPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:text-indigo-600 transition-all shadow-xs">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                                 </a>
                             @else
-                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100 cursor-not-allowed">
+                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100/70 cursor-not-allowed select-none">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                                 </span>
                             @endif
