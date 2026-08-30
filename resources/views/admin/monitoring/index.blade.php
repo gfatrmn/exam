@@ -41,10 +41,10 @@
         </div>
     </div>
 
-    <!-- STATS SUMMARY CARDS CONTAINER (2 BARIS x 3 CARD SEJAJAR) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+    <!-- STATS SUMMARY CARDS CONTAINER -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
 
-        <!-- BARIS 1 / CARD 1: TOTAL PESERTA -->
+        <!-- CARD 1: TOTAL PESERTA -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-600 shrink-0 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -60,7 +60,7 @@
             </div>
         </div>
 
-        <!-- BARIS 1 / CARD 2: MENGERJAKAN -->
+        <!-- CARD 2: MENGERJAKAN -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 shrink-0 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -76,7 +76,7 @@
             </div>
         </div>
 
-        <!-- BARIS 1 / CARD 3: SUDAH SUBMIT -->
+        <!-- CARD 3: SUDAH SUBMIT -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 shrink-0 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -92,7 +92,7 @@
             </div>
         </div>
 
-        <!-- BARIS 2 / CARD 3: INDIKASI CURANG -->
+        <!-- CARD 4: INDIKASI CURANG -->
         <div class="bg-white rounded-2xl p-4 border border-rose-200/80 shadow-sm hover:shadow-md transition-all flex items-center gap-3 bg-rose-50/20">
             <div class="w-10 h-10 rounded-2xl bg-rose-100/80 text-rose-600 shrink-0 flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -126,13 +126,12 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full text-left border-collapse min-w-[650px]">
                 <thead>
                     <tr class="bg-slate-50/70 border-b border-slate-100 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
                         <th class="py-3.5 px-4">Peserta</th>
                         <th class="py-3.5 px-4 text-center">Status</th>
                         <th class="py-3.5 px-4 text-center">Progress Jawaban</th>
-                        <th class="py-3.5 px-4 text-center">Fullscreen Exit</th>
                         <th class="py-3.5 px-4 text-center">Tab Switch</th>
                         <th class="py-3.5 px-4 text-center">Window Blur</th>
                         <th class="py-3.5 px-4 text-center">Aktivitas Terakhir</th>
@@ -145,7 +144,7 @@
                             <!-- Peserta Info -->
                             <td class="py-3.5 px-4">
                                 <p class="font-bold text-slate-800" x-text="item.nama_peserta"></p>
-                                <p class="text-[10px] text-slate-400 font-mono mt-0.5" x-text="item.nomor_peserta + ' • IP: ' + item.ip_address"></p>
+                                <p class="text-[10px] text-slate-400 font-mono mt-0.5" x-text="item.nomor_peserta + (item.ip_address ? ' • IP: ' + item.ip_address : '')"></p>
                             </td>
 
                             <!-- Status Badge -->
@@ -157,36 +156,39 @@
                                           'bg-slate-100 text-slate-600 border-slate-200': item.status === 'assigned',
                                           'bg-rose-50 text-rose-700 border-rose-200': item.status === 'expired',
                                           'bg-amber-50 text-amber-700 border-amber-200': item.status === 'cancelled'
-                                      }" x-text="item.status.toUpperCase()"></span>
+                                      }" x-text="item.status ? item.status.toUpperCase() : '-'"></span>
                             </td>
 
                             <!-- Progress Bar -->
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <div class="w-28 bg-slate-100 rounded-full h-2 mx-auto overflow-hidden border border-slate-200/60 p-0.5">
-                                    <div class="bg-brand-progress h-full rounded-full transition-all" :style="'width: ' + item.progress_percent + '%'"></div>
+                                    <div class="bg-brand-progress h-full rounded-full transition-all" :style="'width: ' + (item.progress_percent || 0) + '%'"></div>
                                 </div>
-                                <span class="text-[10px] text-slate-500 font-semibold mt-1 block" x-text="item.jumlah_dijawab + ' / ' + item.total_soal + ' Soal (' + item.progress_percent + '%)'"></span>
+                                <span class="text-[10px] text-slate-500 font-semibold mt-1 block" x-text="(item.jumlah_dijawab || 0) + ' / ' + (item.total_soal || 0) + ' Soal (' + (item.progress_percent || 0) + '%)'"></span>
                             </td>
 
                             <!-- Violations -->
-                            <td class="py-3.5 px-4 text-center font-bold text-xs" :class="item.fullscreen_exit_count > 0 ? 'text-rose-600' : 'text-slate-300'" x-text="item.fullscreen_exit_count"></td>
-                            <td class="py-3.5 px-4 text-center font-bold text-xs" :class="item.tab_switch_count > 0 ? 'text-rose-600' : 'text-slate-300'" x-text="item.tab_switch_count"></td>
-                            <td class="py-3.5 px-4 text-center font-bold text-xs" :class="item.window_blur_count > 0 ? 'text-rose-600' : 'text-slate-300'" x-text="item.window_blur_count"></td>
+                            <td class="py-3.5 px-4 text-center font-bold text-xs" :class="(item.tab_switch_count || 0) > 0 ? 'text-rose-600' : 'text-slate-300'" x-text="item.tab_switch_count || 0"></td>
+                            <td class="py-3.5 px-4 text-center font-bold text-xs" :class="(item.window_blur_count || 0) > 0 ? 'text-rose-600' : 'text-slate-300'" x-text="item.window_blur_count || 0"></td>
 
                             <!-- Last Activity -->
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5 font-semibold text-[11px]" :class="item.is_online ? 'text-emerald-600' : 'text-slate-400'">
-                                    <span class="w-1.5 h-1.5 rounded-full" :class="item.is_online ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'"></span>
-                                    <span x-text="item.last_activity"></span>
+                                <span class="inline-flex items-center gap-1.5 font-semibold text-[11px]" :class="(item.status === 'in_progress' && item.is_online) ? 'text-emerald-600' : 'text-slate-400'">
+                                    <span class="w-1.5 h-1.5 rounded-full" :class="(item.status === 'in_progress' && item.is_online) ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'"></span>
+                                    <span x-text="item.status === 'submitted' ? 'Selesai / Submitted' : (item.last_activity || '-')"></span>
                                 </span>
                             </td>
 
                             <!-- Aksi Admin -->
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <div class="flex items-center justify-center gap-1.5">
-                                    <button @click="openExtModal(item)" type="button" class="px-3 py-1.5 rounded-full bg-brand-primary-light text-brand-primary font-bold hover:bg-brand-primary hover:text-white transition-all cursor-pointer" title="+ Waktu">
-                                        + Waktu
-                                    </button>
+                                    <!-- Tombol + Waktu hanya tampil jika status sedang in_progress -->
+                                    <template x-if="item.status === 'in_progress'">
+                                        <button @click="openExtModal(item)" type="button" class="px-3 py-1.5 rounded-full bg-brand-primary-light text-brand-primary font-bold hover:bg-brand-primary hover:text-white transition-all cursor-pointer" title="+ Waktu">
+                                            + Waktu
+                                        </button>
+                                    </template>
+
                                     <button @click="openResetModal(item)" type="button" class="px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 font-bold hover:bg-rose-600 hover:text-white transition-all cursor-pointer" title="Reset Attempt">
                                         Reset
                                     </button>
@@ -197,7 +199,7 @@
 
                     <template x-if="participants.length === 0">
                         <tr>
-                            <td colspan="8" class="py-12 text-center text-slate-400">Belum ada peserta terdaftar untuk ujian ini.</td>
+                            <td colspan="7" class="py-12 text-center text-slate-400">Belum ada peserta terdaftar untuk ujian ini.</td>
                         </tr>
                     </template>
                 </tbody>
@@ -221,7 +223,7 @@
 
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="resetModal = false" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-xs cursor-pointer">Batal</button>
-                    <button type="button" @click="submitReset()" :disabled="!resetAlasan.trim()" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-bold text-xs shadow-md shadow-rose-500/20 disabled:opacity-50 cursor-pointer">Proses Reset</button>
+                    <button type="button" @click="submitReset()" :disabled="!resetAlasan.trim() || isSubmitting" class="px-5 py-2.5 rounded-full bg-rose-600 text-white font-bold text-xs shadow-md shadow-rose-500/20 disabled:opacity-50 cursor-pointer">Proses Reset</button>
                 </div>
             </div>
         </div>
@@ -236,12 +238,12 @@
 
                 <div class="space-y-1.5">
                     <label class="block font-bold text-slate-700 text-xs">Tambahan Menit</label>
-                    <input type="number" min="1" max="120" x-model="extMenit" class="w-full text-xs rounded-2xl border-slate-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                    <input type="number" min="1" max="120" x-model.number="extMenit" class="w-full text-xs rounded-2xl border-slate-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="extModal = false" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-xs cursor-pointer">Batal</button>
-                    <button type="button" @click="submitExt()" class="px-5 py-2.5 rounded-full bg-brand-primary text-white font-bold text-xs shadow-md shadow-brand-primary cursor-pointer">Tambah Waktu</button>
+                    <button type="button" @click="submitExt()" :disabled="isSubmitting" class="px-5 py-2.5 rounded-full bg-brand-primary text-white font-bold text-xs shadow-md shadow-brand-primary cursor-pointer">Tambah Waktu</button>
                 </div>
             </div>
         </div>
@@ -252,7 +254,7 @@
 <script>
     function monitoringApp() {
         return {
-            selectedUjianId: '{{ $selectedUjianId }}',
+            selectedUjianId: @json($selectedUjianId),
             participants: [],
             summary: {
                 total_assigned: 0,
@@ -265,6 +267,7 @@
             },
             lastUpdated: '',
             pollingInterval: null,
+            isSubmitting: false,
 
             resetModal: false,
             extModal: false,
@@ -275,6 +278,11 @@
             initMonitoring() {
                 this.fetchData();
                 this.startPolling();
+
+                // Clear interval saat berpindah halaman/komponen dibongkar
+                window.addEventListener('beforeunload', () => {
+                    if (this.pollingInterval) clearInterval(this.pollingInterval);
+                });
             },
 
             startPolling() {
@@ -293,7 +301,8 @@
                 if (!this.selectedUjianId) return;
 
                 try {
-                    let res = await fetch(`{{ route("admin.monitoring.data") }}?ujian_id=${this.selectedUjianId}`, {
+                    let fetchUrl = @json(route('admin.monitoring.data')) + `?ujian_id=${this.selectedUjianId}`;
+                    let res = await fetch(fetchUrl, {
                         headers: {
                             'X-Requested-With': 'XMLHttpRequest',
                             'Accept': 'application/json'
@@ -318,25 +327,35 @@
             },
 
             async submitReset() {
+                if (!this.resetAlasan.trim() || !this.targetItem.attempt_id) return;
+                this.isSubmitting = true;
+
                 try {
                     let token = document.querySelector('meta[name="csrf-token"]')?.content;
-                    let res = await fetch(`{{ url("admin/monitoring/attempt") }}/${this.targetItem.attempt_id}/reset`, {
+                    let resetUrl = @json(url('admin/monitoring/attempt')) + `/${this.targetItem.attempt_id}/reset`;
+
+                    let res = await fetch(resetUrl, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': token,
-                            'X-Requested-With': 'XMLHttpRequest'
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
                         },
                         body: JSON.stringify({ alasan: this.resetAlasan })
                     });
+
                     let json = await res.json();
-                    if (json.success) {
-                        alert(json.message);
+                    if (res.ok && json.success) {
                         this.resetModal = false;
                         this.fetchData();
+                    } else {
+                        alert(json.message || 'Gagal mereset attempt.');
                     }
                 } catch (e) {
                     alert('Gagal mereset attempt.');
+                } finally {
+                    this.isSubmitting = false;
                 }
             },
 
@@ -347,25 +366,35 @@
             },
 
             async submitExt() {
+                if (!this.targetItem.attempt_id || this.extMenit < 1) return;
+                this.isSubmitting = true;
+
                 try {
                     let token = document.querySelector('meta[name="csrf-token"]')?.content;
-                    let res = await fetch(`{{ url("admin/monitoring/attempt") }}/${this.targetItem.attempt_id}/extend-time`, {
+                    let extUrl = @json(url('admin/monitoring/attempt')) + `/${this.targetItem.attempt_id}/extend-time`;
+
+                    let res = await fetch(extUrl, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': token,
-                            'X-Requested-With': 'XMLHttpRequest'
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
                         },
                         body: JSON.stringify({ tambahan_menit: this.extMenit })
                     });
+
                     let json = await res.json();
-                    if (json.success) {
-                        alert(json.message);
+                    if (res.ok && json.success) {
                         this.extModal = false;
                         this.fetchData();
+                    } else {
+                        alert(json.message || 'Gagal menambah waktu.');
                     }
                 } catch (e) {
                     alert('Gagal menambah waktu.');
+                } finally {
+                    this.isSubmitting = false;
                 }
             }
         }

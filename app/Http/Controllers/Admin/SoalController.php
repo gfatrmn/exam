@@ -209,7 +209,6 @@ class SoalController extends Controller
             return redirect()->route('admin.soal.index')
                 ->with('success', 'Berhasil mengimpor seluruh data soal beserta pilihan jawabannya ke dalam bank soal.');
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
-            // Menangkap error validasi dari tiap baris file Excel (misal: kode kategori tidak cocok, opsi kosong)
             $failures = $e->failures();
             $messages = [];
 
@@ -243,7 +242,6 @@ class SoalController extends Controller
         $kategori = KategoriSoal::findOrFail($validated['kategori_soal_id']);
 
         try {
-            // Panggil Service AI
             $soalArray = AiQuestionGenerator::generate(
                 $validated['topik'],
                 $kategori->kode_kategori,
@@ -255,7 +253,6 @@ class SoalController extends Controller
                     ->with('error', 'AI tidak mengembalikan struktur soal yang valid. Silakan coba beberapa saat lagi.');
             }
 
-            // Simpan hasil ke Database dengan Transaksi
             $successCount = 0;
             DB::transaction(function () use ($soalArray, $kategori, &$successCount) {
                 foreach ($soalArray as $item) {
@@ -263,7 +260,6 @@ class SoalController extends Controller
                         continue;
                     }
 
-                    // 1. Simpan Data Utama Soal
                     $soal = Soal::create([
                         'kategori_soal_id' => $kategori->id,
                         'pertanyaan'       => trim($item['pertanyaan']),
@@ -271,7 +267,6 @@ class SoalController extends Controller
                         'bobot_nilai'      => isset($item['bobot_nilai']) ? (int) $item['bobot_nilai'] : 1,
                     ]);
 
-                    // 2. Simpan Opsi Pilihan Jawaban
                     $kunci = strtolower(trim($item['kunci_jawaban']));
                     $opsiMap = [
                         'a' => $item['opsi_a'] ?? '-',
@@ -315,12 +310,10 @@ class SoalController extends Controller
             if ($soal->gambar) {
                 Storage::disk('public')->delete($soal->gambar);
             }
-            // Menghapus record pilihan jawaban dan soal secara bersisian
             $soal->pilihanJawabans()->delete();
             $soal->delete();
         });
 
-        // Respons untuk pemanggilan via AJAX / Fetch API
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'status'  => 'success',
@@ -328,7 +321,6 @@ class SoalController extends Controller
             ]);
         }
 
-        // Redirect Fallback
         if ($request->filled('redirect_url')) {
             return redirect($request->input('redirect_url'))
                 ->with('success', 'Soal berhasil dihapus dari bank soal.');
