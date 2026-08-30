@@ -4,232 +4,10 @@
 @section('header', 'Kelola Peserta Seleksi')
 
 @section('content')
-    <div x-data="{
-            createModal: false,
-            editModal: false,
-            importModal: false,
-            deleteModal: false,
-            bulkDeleteModal: false,
+    <div x-data="pesertaIndexPage()" class="space-y-6">
 
-            isCreating: false,
-            isUpdating: false,
-            isImporting: false,
-            isDeleting: false,
-            isBulkDeleting: false,
-            isLoading: false,
-
-            // State Bulk Delete (Dipersistensikan Lintas Halaman/Search)
-            selectedIds: [],
-
-            // State Notifikasi Dinamis via AJAX
-            actionMessage: { text: '', type: '' },
-
-            searchQuery: '{{ addslashes($search ?? '') }}',
-
-            newPeserta: { nama_lengkap: '', email: '', nomor_telepon: '', asal_instansi: '' },
-            selectedPeserta: { id: '', nomor_peserta: '', nama_lengkap: '', email: '', nomor_telepon: '', asal_instansi: '' },
-            deleteTarget: { id: '', nama_lengkap: '' },
-
-            // Real-Time Fetching (Search & Pagination via AJAX)
-            async fetchData(url = null) {
-                this.isLoading = true;
-                const query = this.searchQuery.trim();
-
-                let targetUrl;
-                if (url) {
-                    let parsedUrl = new URL(url, window.location.origin);
-                    if (query) parsedUrl.searchParams.set('search', query);
-                    else parsedUrl.searchParams.delete('search');
-                    targetUrl = parsedUrl.toString();
-                } else {
-                    let baseUrl = '{{ route("admin.peserta.index") }}';
-                    targetUrl = query ? `${baseUrl}?search=${encodeURIComponent(query)}` : baseUrl;
-                }
-
-                try {
-                    let response = await fetch(targetUrl, {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                    });
-
-                    if (response.ok) {
-                        let htmlText = await response.text();
-                        let parser = new DOMParser();
-                        let doc = parser.parseFromString(htmlText, 'text/html');
-
-                        let newTable = doc.querySelector('#tableWrapper');
-                        if (newTable) {
-                            document.querySelector('#tableWrapper').innerHTML = newTable.innerHTML;
-                        }
-
-                        // selectedIds TIDAK DIRESET DI SINI AGAR DATA TERPILIH TETAP TERPERSISTENSI
-                        history.pushState(null, '', targetUrl);
-                    }
-                } catch (error) {
-                    console.error('Gagal mengambil data:', error);
-                } finally {
-                    this.isLoading = false;
-                }
-            },
-
-            clearSearch() {
-                this.searchQuery = '';
-                this.fetchData();
-            },
-
-            // Checkbox Bulk Selection Logic (Smart Page-Aware)
-            toggleSelectAll(e) {
-                const checkboxes = document.querySelectorAll('.row-checkbox');
-                const pageIds = Array.from(checkboxes).map(cb => cb.value);
-
-                if (e.target.checked) {
-                    // Tambahkan ID halaman saat ini ke selectedIds tanpa duplikasi
-                    pageIds.forEach(id => {
-                        if (!this.selectedIds.includes(id)) {
-                            this.selectedIds.push(id);
-                        }
-                    });
-                } else {
-                    // Hapus HANYA ID halaman saat ini dari selectedIds
-                    this.selectedIds = this.selectedIds.filter(id => !pageIds.includes(id));
-                }
-            },
-
-            isAllSelected() {
-                const checkboxes = document.querySelectorAll('.row-checkbox');
-                if (checkboxes.length === 0) return false;
-                const pageIds = Array.from(checkboxes).map(cb => cb.value);
-                return pageIds.every(id => this.selectedIds.includes(id));
-            },
-
-            openCreateModal() {
-                this.newPeserta = { nama_lengkap: '', email: '', nomor_telepon: '', asal_instansi: '' };
-                this.isCreating = false;
-                this.createModal = true;
-            },
-
-            openEditModal(peserta) {
-                this.selectedPeserta = {
-                    id: peserta.id || '',
-                    nomor_peserta: peserta.nomor_peserta || '',
-                    nama_lengkap: peserta.nama_lengkap || '',
-                    email: peserta.email || '',
-                    nomor_telepon: peserta.nomor_telepon || '',
-                    asal_instansi: peserta.asal_instansi || ''
-                };
-                this.isUpdating = false;
-                this.editModal = true;
-            },
-
-            openImportModal() {
-                this.isImporting = false;
-                this.importModal = true;
-            },
-
-            openDeleteModal(id, nama) {
-                this.deleteTarget = { id: id, nama_lengkap: nama };
-                this.isDeleting = false;
-                this.deleteModal = true;
-            },
-
-            openBulkDeleteModal() {
-                if (this.selectedIds.length === 0) return;
-                this.isBulkDeleting = false;
-                this.bulkDeleteModal = true;
-            },
-
-            async submitDelete() {
-                this.isDeleting = true;
-                const deleteUrl = '{{ url("admin/peserta") }}/' + this.deleteTarget.id;
-                const namaPeserta = this.deleteTarget.nama_lengkap;
-
-                try {
-                    let response = await fetch(deleteUrl, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
-                        body: JSON.stringify({ _method: 'DELETE' })
-                    });
-
-                    if (response.ok) {
-                        this.deleteModal = false;
-                        // Hapus ID dari state terpilih jika ada
-                        this.selectedIds = this.selectedIds.filter(id => id !== this.deleteTarget.id);
-                        await this.fetchData(window.location.href);
-
-                        this.actionMessage = {
-                            text: `Peserta '${namaPeserta}' telah berhasil dihapus.`,
-                            type: 'success'
-                        };
-                    } else {
-                        this.actionMessage = {
-                            text: 'Gagal menghapus data peserta dari server.',
-                            type: 'error'
-                        };
-                    }
-                } catch (error) {
-                    console.error('Error delete:', error);
-                    this.actionMessage = {
-                        text: 'Terjadi kesalahan jaringan saat menghapus data.',
-                        type: 'error'
-                    };
-                } finally {
-                    this.isDeleting = false;
-                }
-            },
-
-            async submitBulkDelete() {
-                if (this.selectedIds.length === 0) return;
-                this.isBulkDeleting = true;
-
-                try {
-                    let response = await fetch('{{ route("admin.peserta.bulk-delete") }}', {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
-                        body: JSON.stringify({ ids: this.selectedIds })
-                    });
-
-                    let resData = await response.json();
-
-                    if (response.ok && resData.success) {
-                        this.bulkDeleteModal = false;
-                        const deletedCount = resData.deleted_count || this.selectedIds.length;
-                        this.selectedIds = []; // Bersihkan pilihan setelah sukses
-                        await this.fetchData(window.location.href);
-
-                        this.actionMessage = {
-                            text: `Berhasil menghapus ${deletedCount} data peserta secara masal.`,
-                            type: 'success'
-                        };
-                    } else {
-                        this.actionMessage = {
-                            text: resData.message || 'Gagal menghapus data peserta terpilih.',
-                            type: 'error'
-                        };
-                    }
-                } catch (error) {
-                    console.error('Error bulk delete:', error);
-                    this.actionMessage = {
-                        text: 'Terjadi kesalahan jaringan saat melakukan hapus masal.',
-                        type: 'error'
-                    };
-                } finally {
-                    this.isBulkDeleting = false;
-                }
-            }
-         }"
-         class="space-y-6">
-
-        <!-- CARD HEADER -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <!-- CARD HEADER (TOMBOL 1 KOLOM DI MOBILE) -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex items-start gap-3">
                 <svg class="w-9 h-10 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
@@ -245,16 +23,17 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0">
+            <!-- BUTTON GROUP (FULL WIDTH 1 KOLOM DI MOBILE, PARALEL DI TABLET/DESKTOP) -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 w-full lg:w-auto">
                 <button @click="openImportModal()"
                         type="button"
-                        class="px-5 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-600/20 active:scale-95 transition-all flex items-center gap-2 cursor-pointer">
+                        class="w-full sm:w-auto px-5 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-md shadow-emerald-600/20 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
                     <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                     Import Excel
                 </button>
                 <button @click="openCreateModal()"
                         type="button"
-                        class="px-5 py-2.5 rounded-full bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-dark shadow-md shadow-brand-primary active:scale-95 transition-all flex items-center gap-2 cursor-pointer">
+                        class="w-full sm:w-auto px-5 py-2.5 rounded-full bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-dark shadow-md shadow-brand-primary active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     Tambah Peserta
                 </button>
@@ -273,7 +52,7 @@
              class="bg-indigo-900 text-white p-3.5 px-5 rounded-2xl shadow-xl flex items-center justify-between gap-4">
             <div class="flex items-center gap-3">
                 <span class="bg-indigo-800 text-indigo-200 text-xs font-bold px-3 py-1 rounded-full border border-indigo-700/60" x-text="selectedIds.length + ' Peserta Terpilih'"></span>
-                <p class="text-xs text-indigo-100 hidden sm:block font-medium">Data terpilih tersimpan meskipun Anda berpindah halaman atau melakukan pencarian.</p>
+                <p class="text-xs text-indigo-100 hidden sm:block font-medium">Data terpilih tersimpan meskipun Anda melakukan pencarian.</p>
             </div>
 
             <div class="flex items-center gap-2">
@@ -365,8 +144,8 @@
                 </div>
             </div>
 
-            <!-- CONTAINER WRAPPER UNTUK REPLACE TABEL & PAGINASI -->
-            <div id="tableWrapper">
+            <!-- CONTAINER WRAPPER UNTUK REPLACE TABEL -->
+            <div id="tableWrapper" :class="{ 'opacity-50 pointer-events-none transition-opacity duration-200': isLoading }" class="relative">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
@@ -410,21 +189,23 @@
 
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                         <div class="flex items-center justify-center gap-2">
-                                            <button @click="openEditModal({
-                                                        id: '{{ $peserta->id }}',
-                                                        nomor_peserta: '{{ $peserta->nomor_peserta }}',
-                                                        nama_lengkap: '{{ addslashes($peserta->nama_lengkap) }}',
-                                                        email: '{{ $peserta->email }}',
-                                                        nomor_telepon: '{{ $peserta->nomor_telepon ?? '' }}',
-                                                        asal_instansi: '{{ addslashes($peserta->asal_instansi ?? '') }}'
-                                                    })"
+                                            <button @click="openEditModal({{ json_encode([
+                                                        'id' => (string)$peserta->id,
+                                                        'nomor_peserta' => $peserta->nomor_peserta,
+                                                        'nama_lengkap' => $peserta->nama_lengkap,
+                                                        'email' => $peserta->email,
+                                                        'nomor_telepon' => $peserta->nomor_telepon ?? '',
+                                                        'asal_instansi' => $peserta->asal_instansi ?? ''
+                                                    ]) }})"
                                                     type="button"
                                                     class="p-2 rounded-full bg-brand-primary-light text-brand-primary hover:bg-brand-primary hover:text-white transition-all cursor-pointer"
                                                     title="Edit Data">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                             </button>
 
-                                            <button @click="openDeleteModal('{{ $peserta->id }}', '{{ addslashes($peserta->nama_lengkap) }}')"
+                                            <!-- ATRIBUT DATA-NAMA DIPAKAI UNTUK MENCEGAH EROR OVERLAY CLICK STACK -->
+                                            <button @click="openDeleteModal('{{ $peserta->id }}', $el.getAttribute('data-nama'))"
+                                                    data-nama="{{ $peserta->nama_lengkap }}"
                                                     type="button"
                                                     class="p-2 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-all cursor-pointer"
                                                     title="Hapus Peserta">
@@ -448,7 +229,7 @@
                     </table>
                 </div>
 
-                <!-- FOOTER TABEL -->
+                <!-- FOOTER TABEL & PAGINASI NATIVE REFRESH -->
                 <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                     <div class="text-slate-500 font-medium text-center sm:text-left">
                         Menampilkan <span class="font-bold text-slate-800">{{ $pesertas->firstItem() ?? 0 }}</span> - <span class="font-bold text-slate-800">{{ $pesertas->lastItem() ?? 0 }}</span> dari <span class="font-bold text-slate-800">{{ $pesertas->total() }}</span> peserta
@@ -457,7 +238,7 @@
                     @if ($pesertas->hasPages())
                         <div class="pagination-wrapper flex items-center justify-center gap-1.5">
                             @if ($pesertas->onFirstPage())
-                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100 cursor-not-allowed">
+                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100 cursor-not-allowed select-none">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                                 </span>
                             @else
@@ -468,7 +249,7 @@
 
                             @foreach ($pesertas->getUrlRange(1, $pesertas->lastPage()) as $page => $url)
                                 @if ($page == $pesertas->currentPage())
-                                    <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white bg-brand-primary shadow-md shadow-brand-primary">
+                                    <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white bg-brand-primary shadow-md shadow-brand-primary select-none">
                                         {{ $page }}
                                     </span>
                                 @else
@@ -483,7 +264,7 @@
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                                 </a>
                             @else
-                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100 cursor-not-allowed">
+                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 bg-slate-100 cursor-not-allowed select-none">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                                 </span>
                             @endif
@@ -502,7 +283,7 @@
                             <h3 class="text-base font-bold text-slate-800">Tambah Peserta Baru</h3>
                             <p class="text-[11px] text-slate-400 mt-0.5">Lengkapi identitas calon peserta seleksi PKL.</p>
                         </div>
-                        <button type="button" @click="createModal = false" class="text-slate-400 hover:text-slate-600 p-1 text-lg font-bold leading-none">&times;</button>
+                        <button type="button" @click="createModal = false" class="text-slate-400 hover:text-slate-600 p-1 text-lg font-bold leading-none cursor-pointer">&times;</button>
                     </div>
 
                     <form method="POST" action="{{ route('admin.peserta.store') }}" @submit="isCreating = true" class="space-y-4 text-xs">
@@ -550,10 +331,10 @@
                             <h3 class="text-base font-bold text-slate-800">Edit Data Peserta</h3>
                             <p class="text-[11px] text-slate-400 mt-0.5">Perbarui profil dan data kontak peserta.</p>
                         </div>
-                        <button type="button" @click="editModal = false" class="text-slate-400 hover:text-slate-600 p-1 text-lg font-bold leading-none">&times;</button>
+                        <button type="button" @click="editModal = false" class="text-slate-400 hover:text-slate-600 p-1 text-lg font-bold leading-none cursor-pointer">&times;</button>
                     </div>
 
-                    <form :action="'{{ url('admin/peserta') }}/' + selectedPeserta.id" method="POST" @submit="isUpdating = true" class="space-y-4 text-xs">
+                    <form :action="editActionUrl" method="POST" @submit="isUpdating = true" class="space-y-4 text-xs">
                         @csrf
                         @method('PUT')
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -601,7 +382,7 @@
                 <div @click.outside="importModal = false" class="bg-white rounded-3xl w-full max-w-md p-6 space-y-5 shadow-2xl border border-slate-100 my-auto">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <h3 class="text-base font-bold text-slate-800">Import Data Peserta via Excel</h3>
-                        <button type="button" @click="importModal = false" class="text-slate-400 hover:text-slate-600 p-1 text-lg font-bold leading-none">&times;</button>
+                        <button type="button" @click="importModal = false" class="text-slate-400 hover:text-slate-600 p-1 text-lg font-bold leading-none cursor-pointer">&times;</button>
                     </div>
 
                     <form method="POST" action="{{ route('admin.peserta.import') }}" enctype="multipart/form-data" @submit="isImporting = true" class="space-y-4 text-xs">
@@ -688,24 +469,206 @@
                     </div>
                 </div>
             </div>
+        </template>
     </div>
 
-    <!-- SCRIPT INTERCEPT PAGINASI AJAX -->
+    <!-- SCRIPT ALPINE DATA -->
     <script>
-        document.addEventListener('click', function (e) {
-            const link = e.target.closest('.pagination-wrapper a');
-            if (link) {
-                e.preventDefault();
-                const targetUrl = link.getAttribute('href');
-                if (!targetUrl || targetUrl === '#') return;
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('pesertaIndexPage', () => ({
+                createModal: false,
+                editModal: false,
+                importModal: false,
+                deleteModal: false,
+                bulkDeleteModal: false,
 
-                const alpineComponent = Alpine.$data(document.querySelector('[x-data]'));
-                if (alpineComponent && typeof alpineComponent.fetchData === 'function') {
-                    alpineComponent.fetchData(targetUrl);
-                } else {
-                    window.location.href = targetUrl;
+                isCreating: false,
+                isUpdating: false,
+                isImporting: false,
+                isDeleting: false,
+                isBulkDeleting: false,
+                isLoading: false,
+
+                selectedIds: [],
+                actionMessage: { text: '', type: '' },
+
+                searchQuery: @json($search ?? ''),
+                editActionUrl: '',
+
+                newPeserta: { nama_lengkap: '', email: '', nomor_telepon: '', asal_instansi: '' },
+                selectedPeserta: { id: '', nomor_peserta: '', nama_lengkap: '', email: '', nomor_telepon: '', asal_instansi: '' },
+                deleteTarget: { id: '', nama_lengkap: '' },
+
+                async fetchData() {
+                    this.isLoading = true;
+                    const query = this.searchQuery ? String(this.searchQuery).trim() : '';
+
+                    let baseUrl = @json(route('admin.peserta.index'));
+                    let targetUrl = query ? `${baseUrl}?search=${encodeURIComponent(query)}` : baseUrl;
+
+                    try {
+                        let response = await fetch(targetUrl, {
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'text/html'
+                            }
+                        });
+
+                        if (response.ok) {
+                            let htmlText = await response.text();
+                            let parser = new DOMParser();
+                            let doc = parser.parseFromString(htmlText, 'text/html');
+
+                            let newTable = doc.querySelector('#tableWrapper');
+                            let currentTable = document.querySelector('#tableWrapper');
+
+                            if (newTable && currentTable) {
+                                currentTable.innerHTML = newTable.innerHTML;
+                            }
+
+                            history.pushState(null, '', targetUrl);
+                        }
+                    } catch (error) {
+                        console.error('Gagal mengambil data:', error);
+                    } finally {
+                        this.isLoading = false;
+                    }
+                },
+
+                clearSearch() {
+                    this.searchQuery = '';
+                    this.fetchData();
+                },
+
+                toggleSelectAll(e) {
+                    const checkboxes = document.querySelectorAll('.row-checkbox');
+                    const pageIds = Array.from(checkboxes).map(cb => cb.value);
+
+                    if (e.target.checked) {
+                        pageIds.forEach(id => {
+                            if (!this.selectedIds.includes(id)) {
+                                this.selectedIds.push(id);
+                            }
+                        });
+                    } else {
+                        this.selectedIds = this.selectedIds.filter(id => !pageIds.includes(id));
+                    }
+                },
+
+                isAllSelected() {
+                    const checkboxes = document.querySelectorAll('.row-checkbox');
+                    if (checkboxes.length === 0) return false;
+                    const pageIds = Array.from(checkboxes).map(cb => cb.value);
+                    return pageIds.every(id => this.selectedIds.includes(id));
+                },
+
+                openCreateModal() {
+                    this.newPeserta = { nama_lengkap: '', email: '', nomor_telepon: '', asal_instansi: '' };
+                    this.isCreating = false;
+                    this.createModal = true;
+                },
+
+                openEditModal(peserta) {
+                    this.selectedPeserta = { ...peserta };
+                    this.editActionUrl = @json(url('admin/peserta')) + '/' + peserta.id;
+                    this.isUpdating = false;
+                    this.editModal = true;
+                },
+
+                openImportModal() {
+                    this.isImporting = false;
+                    this.importModal = true;
+                },
+
+                openDeleteModal(id, nama) {
+                    this.deleteTarget = { id: id, nama_lengkap: nama || 'peserta ini' };
+                    this.isDeleting = false;
+                    this.deleteModal = true;
+                },
+
+                openBulkDeleteModal() {
+                    if (this.selectedIds.length === 0) return;
+                    this.isBulkDeleting = false;
+                    this.bulkDeleteModal = true;
+                },
+
+                async submitDelete() {
+                    if (!this.deleteTarget.id) return;
+                    this.isDeleting = true;
+                    const deleteUrl = @json(url('admin/peserta')) + '/' + this.deleteTarget.id;
+
+                    try {
+                        let response = await fetch(deleteUrl, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': @json(csrf_token()),
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ _method: 'DELETE' })
+                        });
+
+                        if (response.ok) {
+                            this.deleteModal = false;
+                            this.selectedIds = this.selectedIds.filter(id => id !== this.deleteTarget.id);
+                            window.location.reload();
+                        } else {
+                            this.actionMessage = {
+                                text: 'Gagal menghapus data peserta dari server.',
+                                type: 'error'
+                            };
+                        }
+                    } catch (error) {
+                        console.error('Error delete:', error);
+                        this.actionMessage = {
+                            text: 'Terjadi kesalahan jaringan saat menghapus data.',
+                            type: 'error'
+                        };
+                    } finally {
+                        this.isDeleting = false;
+                    }
+                },
+
+                async submitBulkDelete() {
+                    if (this.selectedIds.length === 0) return;
+                    this.isBulkDeleting = true;
+
+                    try {
+                        let response = await fetch(@json(route('admin.peserta.bulk-delete')), {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': @json(csrf_token()),
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ ids: this.selectedIds })
+                        });
+
+                        let resData = await response.json();
+
+                        if (response.ok && resData.success) {
+                            this.bulkDeleteModal = false;
+                            this.selectedIds = [];
+                            window.location.reload();
+                        } else {
+                            this.actionMessage = {
+                                text: resData.message || 'Gagal menghapus data peserta terpilih.',
+                                type: 'error'
+                            };
+                        }
+                    } catch (error) {
+                        console.error('Error bulk delete:', error);
+                        this.actionMessage = {
+                            text: 'Terjadi kesalahan jaringan saat melakukan hapus masal.',
+                            type: 'error'
+                        };
+                    } finally {
+                        this.isBulkDeleting = false;
+                    }
                 }
-            }
+            }));
         });
     </script>
 @endsection
