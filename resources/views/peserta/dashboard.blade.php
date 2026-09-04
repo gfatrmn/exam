@@ -17,13 +17,13 @@
         <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-6 py-0 overflow-hidden">
 
             <div class="relative z-10 space-y-2 max-w-xl pt-1">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100/80 shadow-xs">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-primary-light text-brand-primary text-xs font-bold border border-indigo-100/80 shadow-xs">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     Portal Ujian Online
                 </div>
 
                 <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-                    Selamat Datang, <span class="text-indigo-600">{{ e($peserta->nama_lengkap ?? 'Peserta') }}</span>!
+                    Selamat Datang, <span class="text-brand-primary">{{ e($peserta->nama_lengkap ?? 'Peserta') }}</span>!
                 </h1>
 
                 <p class="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed max-w-lg">

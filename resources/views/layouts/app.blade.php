@@ -13,7 +13,7 @@
         $appFavicon = \App\Models\SystemSetting::get('app_favicon');
 
         // Ambil data warna dinamis
-        $primaryColor = \App\Models\SystemSetting::get('primary_color', '#4f46e5');
+        $primaryColor = \App\Models\SystemSetting::get('primary_color', '#269c8c');
         $sidebarTheme = \App\Models\SystemSetting::get('sidebar_theme', 'dark');
 
         // Helper sanitasi format HEX warna
