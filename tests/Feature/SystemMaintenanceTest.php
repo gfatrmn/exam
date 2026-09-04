@@ -58,21 +58,6 @@ class SystemMaintenanceTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_download_database_backup(): void
-    {
-        $admin = User::factory()->create();
-
-        $response = $this->actingAs($admin, 'web')
-            ->get(route('admin.backup.download'));
-
-        $response->assertStatus(200);
-        $response->assertHeader('content-type', 'application/sql');
-
-        $this->assertDatabaseHas('audit_logs', [
-            'action' => 'database.backup',
-        ]);
-    }
-
     public function test_admin_can_view_audit_logs(): void
     {
         $admin = User::factory()->create();

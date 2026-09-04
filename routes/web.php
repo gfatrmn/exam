@@ -3,7 +3,6 @@
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\Admin\DatabaseBackupController;
 use App\Http\Controllers\Admin\HasilUjianController as AdminHasilController;
 use App\Http\Controllers\Admin\KategoriSoalController;
 use App\Http\Controllers\Admin\MonitoringController;
@@ -144,13 +143,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:web'])->group(function
 
     // Manajemen User Admin (System Maintenance)
     Route::resource('/users', AdminUserController::class)->except(['create', 'show', 'edit']);
-
-    // Backup & Restore Database
-    Route::prefix('backup')->name('backup.')->group(function () {
-        Route::get('/', [DatabaseBackupController::class, 'index'])->name('index');
-        Route::get('/download', [DatabaseBackupController::class, 'download'])->name('download');
-        Route::post('/restore', [DatabaseBackupController::class, 'restore'])->name('restore');
-    });
 
     // Audit Log & Activity Tracking
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');

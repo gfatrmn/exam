@@ -15,14 +15,10 @@
         // Ambil data warna dinamis
         $primaryColor = \App\Models\SystemSetting::get('primary_color', '#4f46e5');
         $sidebarTheme = \App\Models\SystemSetting::get('sidebar_theme', 'dark');
-        $gradientFrom = \App\Models\SystemSetting::get('hero_gradient_from', '#312e81');
-        $gradientTo = \App\Models\SystemSetting::get('hero_gradient_to', '#1e3a8a');
 
         // Helper sanitasi format HEX warna
         $fixHex = fn($hex) => str_starts_with(trim($hex ?? ''), '#') ? trim($hex) : '#' . trim($hex);
         $primaryColor = $fixHex($primaryColor);
-        $gradientFrom = $fixHex($gradientFrom);
-        $gradientTo = $fixHex($gradientTo);
     @endphp
 
     <!-- Dynamic Favicon dengan Versioning (Bypass Browser Favicon Cache) -->
@@ -46,8 +42,6 @@
     <style>
         :root {
             --brand-primary: {{ $primaryColor }};
-            --hero-from: {{ $gradientFrom }};
-            --hero-to: {{ $gradientTo }};
         }
 
         ::selection {
@@ -90,10 +84,6 @@
 
         /* Progress bar brand */
         .bg-brand-progress { background-color: var(--brand-primary) !important; }
-
-        .bg-hero-gradient {
-            background: linear-gradient(to right, var(--hero-from), var(--hero-to)) !important;
-        }
 
         body {
             font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
@@ -252,14 +242,6 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                         </svg>
                         Manajemen User Admin
-                    </a>
-
-                    <a href="{{ route('admin.backup.index') }}"
-                        class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-md font-medium transition-colors {{ request()->routeIs('admin.backup.*') ? 'bg-brand-primary text-white shadow-sm' : ($sidebarTheme === 'light' ? 'hover:bg-slate-100 hover:text-slate-900' : 'hover:bg-slate-800/60 hover:text-slate-100') }}">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                        </svg>
-                        Backup &amp; Restore DB
                     </a>
 
                     <a href="{{ route('admin.audit-logs.index') }}"

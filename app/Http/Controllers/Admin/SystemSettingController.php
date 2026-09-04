@@ -21,8 +21,6 @@ class SystemSettingController extends Controller
             'app_favicon' => SystemSetting::get('app_favicon'),
             'primary_color' => SystemSetting::get('primary_color', '#4f46e5'),
             'sidebar_theme' => SystemSetting::get('sidebar_theme', 'dark'),
-            'hero_gradient_from' => SystemSetting::get('hero_gradient_from', '#312e81'),
-            'hero_gradient_to' => SystemSetting::get('hero_gradient_to', '#1e3a8a'),
         ];
 
         return view('admin.settings.index', compact('settings'));
@@ -32,8 +30,6 @@ class SystemSettingController extends Controller
     {
         $request->merge([
             'primary_color' => $this->sanitizeHex($request->input('primary_color')),
-            'hero_gradient_from' => $this->sanitizeHex($request->input('hero_gradient_from')),
-            'hero_gradient_to' => $this->sanitizeHex($request->input('hero_gradient_to')),
         ]);
 
         $validated = $request->validate([
@@ -43,16 +39,12 @@ class SystemSettingController extends Controller
             'app_favicon' => ['nullable', 'file', 'mimes:png,ico', 'max:512'],
             'primary_color' => ['required', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
             'sidebar_theme' => ['required', 'in:dark,light'],
-            'hero_gradient_from' => ['required', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
-            'hero_gradient_to' => ['required', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
         ]);
 
         SystemSetting::set('app_name', strip_tags($validated['app_name']));
         SystemSetting::set('welcome_message', strip_tags($validated['welcome_message']));
         SystemSetting::set('primary_color', $validated['primary_color']);
         SystemSetting::set('sidebar_theme', $validated['sidebar_theme']);
-        SystemSetting::set('hero_gradient_from', $validated['hero_gradient_from']);
-        SystemSetting::set('hero_gradient_to', $validated['hero_gradient_to']);
 
         if ($request->hasFile('app_logo')) {
             $oldLogo = SystemSetting::get('app_logo');
@@ -102,8 +94,6 @@ class SystemSettingController extends Controller
             'app_favicon' => null,
             'primary_color' => '#4f46e5',
             'sidebar_theme' => 'dark',
-            'hero_gradient_from' => '#312e81',
-            'hero_gradient_to' => '#1e3a8a',
         ];
 
         // 3. Simpan ke database & bersihkan cache per-key

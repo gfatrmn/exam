@@ -15,6 +15,22 @@
         </div>
     @endif
 
+    @if ($errors->any())
+        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1">
+            <div class="font-bold flex items-center gap-2">
+                <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>Gagal memperbarui pengaturan. Periksa kesalahan berikut:</span>
+            </div>
+            <ul class="list-disc list-inside pl-5 space-y-0.5 text-rose-700">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <form action="{{ route('admin.settings.update') }}" method="POST" enctype="multipart/form-data" @submit="isSaving = true" class="space-y-6">
         @csrf
         @method('PUT')
@@ -66,6 +82,7 @@
                             @change="logoPreview = URL.createObjectURL($event.target.files[0])"
                             class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition cursor-pointer">
                     </div>
+                    @error('app_logo') <p class="text-[11px] font-semibold text-rose-500 mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <!-- UPLOAD FAVICON -->
@@ -88,6 +105,7 @@
                             @change="faviconPreview = URL.createObjectURL($event.target.files[0])"
                             class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition cursor-pointer">
                     </div>
+                    @error('app_favicon') <p class="text-[11px] font-semibold text-rose-500 mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>
         </div>
@@ -119,6 +137,7 @@
                         <input type="text" x-model="primary" @blur="primary = fixHex(primary)" name="primary_color"
                             class="w-full px-4 py-2.5 text-xs font-mono uppercase rounded-xl border border-slate-200 text-slate-800">
                     </div>
+                    @error('primary_color') <p class="text-[11px] font-semibold text-rose-500 mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <!-- TEMA SIDEBAR -->
@@ -130,6 +149,7 @@
                         <option value="dark" {{ old('sidebar_theme', $settings['sidebar_theme']) === 'dark' ? 'selected' : '' }}>Dark Mode (Gelap)</option>
                         <option value="light" {{ old('sidebar_theme', $settings['sidebar_theme']) === 'light' ? 'selected' : '' }}>Light Mode (Terang)</option>
                     </select>
+                    @error('sidebar_theme') <p class="text-[11px] font-semibold text-rose-500 mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>
 
