@@ -141,7 +141,7 @@
 
     </div>
 
-    <!-- BARIS 2: PROGRESS UJIAN REALTIME & TOP INSTANSI -->
+    <!-- BARIS 2: PROGRESS UJIAN REALTIME & SHORTCUT AKSES -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         <!-- PROGRESS PENGERJAAN UJIAN -->
@@ -207,32 +207,48 @@
             </div>
         </div>
 
-        <!-- TOP 5 INSTANSI / SEKOLAH -->
+        <!-- QUICK ACTION SHORTCUT CONTROL -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 class="text-sm font-bold text-slate-800">Top Asal Instansi</h3>
-                <span class="text-[10px] font-bold text-slate-400 uppercase">Terbanyak</span>
+                <h3 class="text-sm font-bold text-slate-800">Shortcut Pintas</h3>
             </div>
 
-            <div class="space-y-3">
-                @forelse($distribusiInstansi as $instansi)
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="font-medium text-slate-700 truncate max-w-[180px]" title="{{ $instansi->asal_instansi }}">
-                            {{ $instansi->asal_instansi }}
-                        </span>
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 font-mono">
-                            {{ $instansi->total }} Peserta
-                        </span>
-                    </div>
-                @empty
-                    <p class="text-xs text-center text-slate-400 py-6">Belum ada data instansi.</p>
-                @endforelse
+            <div class="space-y-2.5">
+                <!-- SHORTCUT: TAMBAH UJIAN BARU -->
+                <a href="{{ Route::has('admin.ujian.create') ? route('admin.ujian.create') : route('admin.ujian.index') }}"
+                   class="w-full p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200/80 text-slate-700 text-xs font-semibold transition-all flex items-center justify-between group">
+                    <span class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                        Tambah Ujian Baru
+                    </span>
+                    <span class="text-slate-400 group-hover:translate-x-1 transition-transform">→</span>
+                </a>
+
+                <!-- SHORTCUT: IMPORT PESERTA -->
+                <a href="{{ route('admin.peserta.index') }}"
+                   class="w-full p-3 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200/80 text-slate-700 text-xs font-semibold transition-all flex items-center justify-between group">
+                    <span class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        Import Peserta via Excel
+                    </span>
+                    <span class="text-slate-400 group-hover:translate-x-1 transition-transform">→</span>
+                </a>
+
+                <!-- SHORTCUT: GENERATE SOAL AUTOMATION (AI) -->
+                <a href="{{ route('admin.soal.index') }}"
+                   class="w-full p-3 rounded-xl bg-slate-50 hover:bg-purple-50 hover:text-purple-700 border border-slate-200/80 text-slate-700 text-xs font-semibold transition-all flex items-center justify-between group">
+                    <span class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        Generate Soal Otomatis (AI)
+                    </span>
+                    <span class="text-slate-400 group-hover:translate-x-1 transition-transform">→</span>
+                </a>
             </div>
         </div>
 
     </div>
 
-    <!-- BARIS 3: LEADERBOARD SKOR TERTINGGI & SHORTCUT AKSES -->
+    <!-- BARIS 3: LEADERBOARD SKOR TERTINGGI & TOP INSTANSI -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         <!-- TABEL LEADERBOARD TOP 5 PESERTA -->
@@ -242,7 +258,7 @@
                     <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                     Top 5 Nilai Ujian Tertinggi
                 </h3>
-                <a href="{{ route('admin.peserta.index') }}" class="text-xs text-indigo-600 font-semibold hover:underline">Lihat Semua →</a>
+                <a href="{{ route('admin.hasil.index') }}" class="text-xs text-indigo-600 font-semibold hover:underline">Lihat Semua →</a>
             </div>
 
             <div class="overflow-x-auto">
@@ -289,42 +305,26 @@
             </div>
         </div>
 
-        <!-- QUICK ACTION SHORTCUT CONTROL -->
+        <!-- TOP 5 INSTANSI / SEKOLAH -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 class="text-sm font-bold text-slate-800">Shortcut Pintas</h3>
+                <h3 class="text-sm font-bold text-slate-800">Top Asal Instansi</h3>
+                <span class="text-[10px] font-bold text-slate-400 uppercase">Terbanyak</span>
             </div>
 
-            <div class="space-y-2.5">
-                <!-- SHORTCUT: TAMBAH UJIAN BARU -->
-                <a href="{{ Route::has('admin.ujian.create') ? route('admin.ujian.create') : route('admin.ujian.index') }}"
-                   class="w-full p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200/80 text-slate-700 text-xs font-semibold transition-all flex items-center justify-between group">
-                    <span class="flex items-center gap-2.5">
-                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
-                        Tambah Ujian Baru
-                    </span>
-                    <span class="text-slate-400 group-hover:translate-x-1 transition-transform">→</span>
-                </a>
-
-                <!-- SHORTCUT: IMPORT PESERTA -->
-                <a href="{{ route('admin.peserta.index') }}"
-                   class="w-full p-3 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200/80 text-slate-700 text-xs font-semibold transition-all flex items-center justify-between group">
-                    <span class="flex items-center gap-2.5">
-                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                        Import Peserta via Excel
-                    </span>
-                    <span class="text-slate-400 group-hover:translate-x-1 transition-transform">→</span>
-                </a>
-
-                <!-- SHORTCUT: GENERATE SOAL AUTOMATION (AI) -->
-                <a href="{{ route('admin.soal.index') }}"
-                   class="w-full p-3 rounded-xl bg-slate-50 hover:bg-purple-50 hover:text-purple-700 border border-slate-200/80 text-slate-700 text-xs font-semibold transition-all flex items-center justify-between group">
-                    <span class="flex items-center gap-2.5">
-                        <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                        Generate Soal Otomatis (AI)
-                    </span>
-                    <span class="text-slate-400 group-hover:translate-x-1 transition-transform">→</span>
-                </a>
+            <div class="space-y-3">
+                @forelse($distribusiInstansi as $instansi)
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-medium text-slate-700 truncate max-w-[180px]" title="{{ $instansi->asal_instansi }}">
+                            {{ $instansi->asal_instansi }}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 font-mono">
+                            {{ $instansi->total }} Peserta
+                        </span>
+                    </div>
+                @empty
+                    <p class="text-xs text-center text-slate-400 py-6">Belum ada data instansi.</p>
+                @endforelse
             </div>
         </div>
 

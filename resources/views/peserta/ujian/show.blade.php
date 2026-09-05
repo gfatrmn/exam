@@ -53,7 +53,7 @@
             class="bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between shadow-2xs z-30">
             <div class="flex items-center gap-2 min-w-0 pr-1">
                 <h1
-                    class="text-xs sm:text-base font-extrabold text-blue-700 tracking-tight truncate max-w-[110px] sm:max-w-md">
+                    class="text-xs sm:text-base font-extrabold text-brand-primary tracking-tight truncate max-w-[110px] sm:max-w-md">
                     {{ $ujian->judul }}
                 </h1>
                 <div
@@ -67,7 +67,7 @@
             <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
                 <!-- TIMER COUNTDOWN -->
                 <div class="px-2.5 sm:px-3 py-1.5 rounded-lg flex items-center gap-1 font-mono text-xs sm:text-sm font-bold transition-colors"
-                    :class="remainingSeconds < 300 ? 'bg-rose-50 text-rose-600 animate-pulse' : 'bg-blue-50 text-blue-600'">
+                    :class="remainingSeconds < 300 ? 'bg-rose-50 text-rose-600 animate-pulse' : 'bg-brand-primary-light text-brand-primary'">
                     <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" stroke="currentColor"
                         viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -78,8 +78,8 @@
 
                 <!-- TOMBOL BUKA NAVIGASI SOAL (MOBILE ONLY) -->
                 <button @click="showMobileNavModal = true"
-                    class="lg:hidden bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1.5 rounded-lg transition flex items-center gap-1 border border-slate-200/80 cursor-pointer">
-                    <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="lg:hidden bg-slate-100 hover:bg-brand-primary-light text-slate-700 hover:text-brand-primary font-bold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1.5 rounded-lg transition flex items-center gap-1 border border-slate-200/80 cursor-pointer">
+                    <svg class="w-3.5 h-3.5 text-brand-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M4 6h16M4 10h16M4 14h16M4 18h16" />
                     </svg>
@@ -88,7 +88,7 @@
 
                 <!-- BUTTON SELESAI UJIAN -->
                 <button @click="showConfirmModal = true" :disabled="isSubmitting"
-                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] sm:text-xs px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg shadow-2xs transition cursor-pointer disabled:opacity-50 whitespace-nowrap">
+                    class="bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-[11px] sm:text-xs px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg shadow-brand-primary shadow-2xs transition cursor-pointer disabled:opacity-50 whitespace-nowrap">
                     Selesai
                 </button>
             </div>
@@ -112,7 +112,7 @@
                             x-text="progressPercentage + '% Selesai'"></span>
                     </div>
                     <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                        <div class="h-full bg-blue-600 transition-all duration-300 rounded-full"
+                        <div class="h-full bg-brand-primary transition-all duration-300 rounded-full"
                             :style="'width: ' + progressPercentage + '%'"></div>
                     </div>
                 </div>
@@ -164,13 +164,13 @@
 
                                         <button @click="selectAnswer({{ $soal->id }}, {{ $pilihan->id }})"
                                             :class="answers[{{ $soal->id }}] == {{ $pilihan->id }} ?
-                                                'border-blue-600 bg-blue-50/70 ring-1 ring-blue-500/20' :
+                                                'border-brand-primary bg-brand-primary-light ring-1 ring-brand-primary/20' :
                                                 'border-slate-200/90 hover:bg-slate-50'"
                                             class="w-full flex items-center gap-3 p-3.5 lg:p-3 rounded-xl border text-left transition-colors duration-75 cursor-pointer select-none">
 
                                             <!-- BADGE HURUF (A, B, C...) -->
                                             <div :class="answers[{{ $soal->id }}] == {{ $pilihan->id }} ?
-                                                'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'"
+                                                'bg-brand-primary text-white' : 'bg-slate-100 text-slate-700'"
                                                 class="w-7 h-7 lg:w-7 lg:h-7 shrink-0 rounded-xl flex items-center justify-center font-bold text-xs lg:text-sm transition-colors">
                                                 {{ $labelOption }}
                                             </div>
@@ -219,8 +219,8 @@
                         <!-- Tombol Berikutnya -->
                         <button @click="currentStep < {{ $totalSoalCount }} ? currentStep++ : null"
                             :disabled="currentStep === {{ $totalSoalCount }}"
-                            :class="currentStep === {{ $totalSoalCount }} ? 'opacity-40 cursor-not-allowed bg-blue-400' :
-                                'bg-blue-600 hover:bg-blue-700 text-white'"
+                            :class="currentStep === {{ $totalSoalCount }} ? 'opacity-40 cursor-not-allowed bg-brand-primary/40' :
+                                'bg-brand-primary hover:bg-brand-primary-dark text-white'"
                             class="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 shadow-2xs cursor-pointer border border-transparent">
                             <span>Next</span>
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -243,7 +243,7 @@
                 <div
                     class="grid grid-cols-2 gap-y-1.5 gap-x-1 text-[10px] font-semibold text-slate-500 border-b border-slate-100 pb-2.5 mb-2.5 shrink-0">
                     <div class="flex items-center gap-1.5"><span
-                            class="w-2.5 h-2.5 rounded-xs bg-blue-600 shrink-0"></span><span>Aktif</span></div>
+                            class="w-2.5 h-2.5 rounded-xs bg-brand-primary shrink-0"></span><span>Aktif</span></div>
                     <div class="flex items-center gap-1.5"><span
                             class="w-2.5 h-2.5 rounded-xs bg-emerald-600 shrink-0"></span><span>Terjawab</span></div>
                     <div class="flex items-center gap-1.5"><span
@@ -277,7 +277,7 @@
                 class="bg-white rounded-t-3xl w-full max-h-[80vh] flex flex-col p-4 space-y-3 shadow-2xl border-t border-slate-100">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                     <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-brand-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M4 6h16M4 10h16M4 14h16M4 18h16" />
                         </svg>
@@ -292,7 +292,7 @@
                 <div
                     class="grid grid-cols-4 gap-1 text-[10px] font-semibold text-slate-500 pb-2 border-b border-slate-100">
                     <div class="flex items-center gap-1"><span
-                            class="w-2 h-2 rounded-xs bg-blue-600 shrink-0"></span><span>Aktif</span></div>
+                            class="w-2 h-2 rounded-xs bg-brand-primary shrink-0"></span><span>Aktif</span></div>
                     <div class="flex items-center gap-1"><span
                             class="w-2 h-2 rounded-xs bg-emerald-600 shrink-0"></span><span>Terjawab</span></div>
                     <div class="flex items-center gap-1"><span
@@ -322,7 +322,7 @@
             x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
             class="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4">
-                <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto">
+                <div class="w-12 h-12 bg-brand-primary-light text-brand-primary rounded-full flex items-center justify-center mx-auto">
                     <svg class="w-6 h-6 animate-spin" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -333,7 +333,7 @@
                     <p class="text-[11px] text-slate-500 leading-relaxed">Memuat kembali sesi pengerjaan ujian Anda...</p>
                 </div>
                 <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                    <div class="bg-blue-600 h-full transition-all duration-200 rounded-full"
+                    <div class="bg-brand-primary h-full transition-all duration-200 rounded-full"
                         :style="'width: ' + restoreProgress + '%'"></div>
                 </div>
             </div>
@@ -344,7 +344,7 @@
             class="fixed inset-0 z-[999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden">
                 <div class="p-4 border-b border-slate-100 flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-brand-primary-light text-brand-primary flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -375,7 +375,7 @@
                         Batal
                     </button>
                     <button @click="confirmSubmitAndRedirect()"
-                        class="px-4 py-1.5 text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md transition cursor-pointer">
+                        class="px-4 py-1.5 text-[11px] font-bold text-white bg-brand-primary hover:bg-brand-primary-dark rounded-xl shadow-brand-primary transition cursor-pointer">
                         Selesai & Kirim
                     </button>
                 </div>
@@ -619,7 +619,7 @@
                 },
 
                 getGridButtonClass(step, soalId) {
-                    if (this.currentStep === step) return 'bg-blue-600 text-white shadow-xs';
+                    if (this.currentStep === step) return 'bg-brand-primary text-white shadow-xs';
                     if (this.bookmarks[soalId]) return 'bg-amber-500 text-white hover:bg-amber-600';
                     if (this.answers[soalId] !== null && this.answers[soalId] !== undefined && this.answers[soalId] !== '') {
                         return 'bg-emerald-600 text-white hover:bg-emerald-700';

@@ -229,14 +229,14 @@
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                                 </span>
                             @else
-                                <a href="{{ $soals->previousPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:text-indigo-600 transition-all shadow-xs">
+                                <a href="{{ $soals->previousPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-brand-primary-light hover:text-brand-primary transition-all shadow-xs">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                                 </a>
                             @endif
 
                             <div class="flex items-center gap-1">
                                 @if ($currentPage > $window + 1)
-                                    <a href="{{ $soals->url(1) }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition-all">1</a>
+                                    <a href="{{ $soals->url(1) }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-brand-primary-light hover:text-brand-primary transition-all">1</a>
                                     @if ($currentPage > $window + 2)
                                         <span class="w-4 h-8 flex items-center justify-center text-xs text-slate-400 font-bold select-none">...</span>
                                     @endif
@@ -244,11 +244,11 @@
 
                                 @for ($page = max(1, $currentPage - $window); $page <= min($lastPage, $currentPage + $window); $page++)
                                     @if ($page == $currentPage)
-                                        <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white bg-indigo-600 shadow-md shadow-indigo-600/20 select-none">
+                                        <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white bg-brand-primary shadow-brand-primary select-none">
                                             {{ $page }}
                                         </span>
                                     @else
-                                        <a href="{{ $soals->url($page) }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition-all">
+                                        <a href="{{ $soals->url($page) }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-brand-primary-light hover:text-brand-primary transition-all">
                                             {{ $page }}
                                         </a>
                                     @endif
@@ -258,12 +258,12 @@
                                     @if ($currentPage < $lastPage - $window - 1)
                                         <span class="w-4 h-8 flex items-center justify-center text-xs text-slate-400 font-bold select-none">...</span>
                                     @endif
-                                    <a href="{{ $soals->url($lastPage) }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition-all">{{ $lastPage }}</a>
+                                    <a href="{{ $soals->url($lastPage) }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-brand-primary-light hover:text-brand-primary transition-all">{{ $lastPage }}</a>
                                 @endif
                             </div>
 
                             @if ($soals->hasMorePages())
-                                <a href="{{ $soals->nextPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:text-indigo-600 transition-all shadow-xs">
+                                <a href="{{ $soals->nextPageUrl() }}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 bg-white border border-slate-200 hover:bg-brand-primary-light hover:text-brand-primary transition-all shadow-xs">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                                 </a>
                             @else

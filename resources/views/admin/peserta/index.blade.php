@@ -177,10 +177,10 @@
                                     $waText = "Halo *" . e($peserta->nama_lengkap) . "*,\n\n"
                                         . "Berikut adalah data akun Anda untuk mengikuti Seleksi PKL:\n"
                                         . "-----------------------------------\n"
-                                        . "📌 *No. Peserta:* " . $peserta->nomor_peserta . "\n"
-                                        . "👤 *Nama Peserta:* " . $peserta->nama_lengkap . "\n"
-                                        . "🔑 *Password:* " . $plainPassword . "\n"
-                                        . "🌐 *Link Portal:* " . $loginUrl . "\n"
+                                        . "*No. Peserta:* " . $peserta->nomor_peserta . "\n"
+                                        . "*Nama Peserta:* " . $peserta->nama_lengkap . "\n"
+                                        . "*Password:* " . $plainPassword . "\n"
+                                        . "*Link Portal:* " . $loginUrl . "\n"
                                         . "-----------------------------------\n\n"
                                         . "Harap simpan informasi akun ini dengan baik dan gunakan untuk masuk ke portal.";
 
