@@ -25,3 +25,8 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Dokumen dan skrip laporan PKL
+extract_docx.ps1
+laporan_text.txt
+*.docx

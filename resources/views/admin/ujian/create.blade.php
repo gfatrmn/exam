@@ -14,26 +14,6 @@
         </a>
     </div>
 
-    <!-- HEADER CARD -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div class="flex items-start gap-3">
-            <!-- Icon Buat Ujian Baru -->
-            <svg class="w-7 h-10 text-brand-primary shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-
-            <!-- Text Header -->
-            <div class="space-y-0.5">
-                <h2 class="text-base font-bold text-slate-800 tracking-tight leading-snug">
-                    Konfigurasi Ujian Baru
-                </h2>
-                <p class="text-xs text-slate-500 leading-normal">
-                    Tentukan nama sesi, kategori soal, batas waktu akses, dan aturan pengacakan.
-                </p>
-            </div>
-        </div>
-    </div>
-
     <!-- NOTIFIKASI ERROR -->
     @if (session('error') || $errors->any())
         <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium space-y-1 shadow-sm animate-fade-in">

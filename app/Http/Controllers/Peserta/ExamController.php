@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Peserta;
 
 use App\Http\Controllers\Controller;
-use App\Models\HasilUjian;
+use App\Models\Peserta;
 use App\Models\PilihanJawaban;
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
@@ -21,6 +21,7 @@ use Illuminate\View\View;
 class ExamController extends Controller
 {
     protected ExamService $examService;
+
     protected ScoringService $scoringService;
 
     public function __construct(ExamService $examService, ScoringService $scoringService)
@@ -34,24 +35,24 @@ class ExamController extends Controller
      */
     public function welcome(Ujian $ujian): View|RedirectResponse|Response
     {
-        /** @var \App\Models\Peserta $peserta */
+        /** @var Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
         // 1. Validasi Gerbang Akses Global Admin (Cached)
         $aksesUjianBuka = (bool) Cache::get('sistem_akses_ujian_buka', true);
-        if (!$aksesUjianBuka) {
+        if (! $aksesUjianBuka) {
             return response()->view('peserta.ujian.closed', compact('ujian'), 403);
         }
 
         // 2. Validasi Status Terbit Ujian
-        if (!$ujian->is_published) {
+        if (! $ujian->is_published) {
             abort(403, 'Ujian ini belum diterbitkan oleh administrator.');
         }
 
         // 3. Atomik Fetch or Create Record Attempt
         $attempt = UjianPeserta::firstOrCreate(
             [
-                'ujian_id'   => $ujian->id,
+                'ujian_id' => $ujian->id,
                 'peserta_id' => $peserta->id,
             ],
             [
@@ -75,11 +76,11 @@ class ExamController extends Controller
      */
     public function start(Ujian $ujian, Request $request): RedirectResponse
     {
-        /** @var \App\Models\Peserta $peserta */
+        /** @var Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
         $aksesUjianBuka = (bool) Cache::get('sistem_akses_ujian_buka', true);
-        if (!$aksesUjianBuka || !$ujian->is_published) {
+        if (! $aksesUjianBuka || ! $ujian->is_published) {
             return redirect()->route('peserta.dashboard')->with('error', 'Akses ujian sedang ditutup.');
         }
 
@@ -110,7 +111,7 @@ class ExamController extends Controller
      */
     public function show(Ujian $ujian): View|RedirectResponse
     {
-        /** @var \App\Models\Peserta $peserta */
+        /** @var Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
         // 1. SECURITY & DATA GUARD: Ambil attempt dengan penanganan First-or-Fail aman
@@ -119,7 +120,7 @@ class ExamController extends Controller
             ->first();
 
         // JIKA ATTEMPT DI-RESET/DIHAPUS ADMIN ATAU BELUM DIBUAT -> REDIRECT KE DASHBOARD
-        if (!$attempt || in_array($attempt->status, ['cancelled', 'assigned'])) {
+        if (! $attempt || in_array($attempt->status, ['cancelled', 'assigned'])) {
             return redirect()->route('peserta.dashboard')
                 ->with('warning', 'Sesi ujian Anda telah di-reset atau belum dimulai.');
         }
@@ -132,6 +133,7 @@ class ExamController extends Controller
         // 2. AUTO-SUBMIT EXPIRED: Jalankan jika batas waktu terlampaui
         if ($attempt->expired_at && now()->greaterThanOrEqualTo($attempt->expired_at)) {
             $this->scoringService->submitExam($attempt);
+
             return redirect()->route('peserta.ujian.selesai', $ujian->id);
         }
 
@@ -139,8 +141,8 @@ class ExamController extends Controller
         $ujianSoals = $attempt->ujianSoals()
             ->select(['id', 'ujian_peserta_id', 'soal_id', 'urutan_soal'])
             ->with([
-                'soal' => fn($q) => $q->select(['id', 'pertanyaan', 'gambar']),
-                'soal.pilihanJawabans' => fn($q) => $q->select(['id', 'soal_id', 'teks_pilihan'])
+                'soal' => fn ($q) => $q->select(['id', 'pertanyaan', 'gambar']),
+                'soal.pilihanJawabans' => fn ($q) => $q->select(['id', 'soal_id', 'teks_pilihan']),
             ])
             ->orderBy('urutan_soal', 'asc')
             ->get();
@@ -179,7 +181,7 @@ class ExamController extends Controller
      */
     public function saveAnswer(Ujian $ujian, Request $request): JsonResponse
     {
-        /** @var \App\Models\Peserta $peserta */
+        /** @var Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
         $attempt = UjianPeserta::where('ujian_id', $ujian->id)
@@ -187,13 +189,14 @@ class ExamController extends Controller
             ->where('status', 'in_progress')
             ->first();
 
-        if (!$attempt) {
+        if (! $attempt) {
             return response()->json(['success' => false, 'message' => 'Sesi ujian telah berakhir.'], 403);
         }
 
         // Cek Batas Waktu Eksplisit
         if ($attempt->expired_at && now()->greaterThanOrEqualTo($attempt->expired_at)) {
             $this->scoringService->submitExam($attempt);
+
             return response()->json(['success' => false, 'message' => 'Waktu ujian telah habis.', 'expired' => true], 403);
         }
 
@@ -207,15 +210,15 @@ class ExamController extends Controller
             ->where('soal_id', $validated['soal_id'])
             ->exists();
 
-        if (!$isValidPilihan) {
+        if (! $isValidPilihan) {
             return response()->json(['success' => false, 'message' => 'Pilihan jawaban tidak valid untuk soal ini.'], 422);
         }
 
         $this->scoringService->saveAnswer($attempt, $validated['soal_id'], $validated['pilihan_jawaban_id']);
 
         return response()->json([
-            'success'   => true,
-            'message'   => 'Jawaban tersimpan.',
+            'success' => true,
+            'message' => 'Jawaban tersimpan.',
             'timestamp' => now()->format('H:i:s'),
         ]);
     }
@@ -225,7 +228,7 @@ class ExamController extends Controller
      */
     public function toggleBookmark(Ujian $ujian, Request $request): JsonResponse
     {
-        /** @var \App\Models\Peserta $peserta */
+        /** @var Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
         $attempt = UjianPeserta::where('ujian_id', $ujian->id)
@@ -233,7 +236,7 @@ class ExamController extends Controller
             ->where('status', 'in_progress')
             ->first();
 
-        if (!$attempt) {
+        if (! $attempt) {
             return response()->json(['success' => false, 'message' => 'Sesi ujian tidak aktif.'], 403);
         }
 
@@ -244,7 +247,7 @@ class ExamController extends Controller
         $isBookmarked = $this->scoringService->toggleBookmark($attempt, $validated['soal_id']);
 
         return response()->json([
-            'success'       => true,
+            'success' => true,
             'is_bookmarked' => $isBookmarked,
         ]);
     }
@@ -254,7 +257,7 @@ class ExamController extends Controller
      */
     public function logEvent(Ujian $ujian, Request $request): JsonResponse
     {
-        /** @var \App\Models\Peserta $peserta */
+        /** @var Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
         $attempt = UjianPeserta::where('ujian_id', $ujian->id)
@@ -266,8 +269,8 @@ class ExamController extends Controller
 
             match ($eventType) {
                 'fullscreen_exit' => $attempt->increment('fullscreen_exit_count'),
-                'window_blur'     => $attempt->increment('window_blur_count'),
-                default           => $attempt->increment('tab_switch_count'),
+                'window_blur' => $attempt->increment('window_blur_count'),
+                default => $attempt->increment('tab_switch_count'),
             };
 
             $attempt->update(['last_activity_at' => now()]);
@@ -281,7 +284,7 @@ class ExamController extends Controller
      */
     public function submit(Ujian $ujian): RedirectResponse
     {
-        /** @var \App\Models\Peserta $peserta */
+        /** @var Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
         // Lock for update mencegah submit ganda serentak
@@ -304,14 +307,15 @@ class ExamController extends Controller
      */
     public function selesai(Ujian $ujian): View
     {
-        /** @var \App\Models\Peserta $peserta */
+        /** @var Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
-        $attempt = UjianPeserta::where('ujian_id', $ujian->id)
+        $attempt = UjianPeserta::with('hasilUjian')
+            ->where('ujian_id', $ujian->id)
             ->where('peserta_id', $peserta->id)
             ->firstOrFail();
 
-        $hasil = HasilUjian::where('ujian_peserta_id', $attempt->id)->first();
+        $hasil = $attempt->hasilUjian;
 
         // Nilai dikirim tanpa abort, Blade view akan otomatis menangani kondisinya
         return view('peserta.ujian.selesai', compact('peserta', 'ujian', 'attempt', 'hasil'));

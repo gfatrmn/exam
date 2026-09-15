@@ -19,6 +19,22 @@
         // Helper sanitasi format HEX warna
         $fixHex = fn($hex) => str_starts_with(trim($hex ?? ''), '#') ? trim($hex) : '#' . trim($hex);
         $primaryColor = $fixHex($primaryColor);
+
+        // Helper ukuran font dinamis berdasarkan panjang teks nama aplikasi
+        $appNameLength = mb_strlen($appName);
+        if ($appNameLength <= 10) {
+            $brandTextSize = 'text-lg';
+            $brandLeading = 'leading-tight';
+        } elseif ($appNameLength <= 16) {
+            $brandTextSize = 'text-base';
+            $brandLeading = 'leading-snug';
+        } elseif ($appNameLength <= 24) {
+            $brandTextSize = 'text-sm';
+            $brandLeading = 'leading-tight';
+        } else {
+            $brandTextSize = 'text-xs';
+            $brandLeading = 'leading-tight';
+        }
     @endphp
 
     <!-- Dynamic Favicon dengan Versioning (Bypass Browser Favicon Cache) -->
@@ -137,9 +153,9 @@
             <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
                 class="app-sidebar fixed inset-y-0 left-0 z-50 w-64 transition-transform duration-300 ease-in-out md:sticky md:top-0 md:translate-x-0 md:flex md:flex-col md:shrink-0 border-r shadow-xl flex flex-col {{ $sidebarTheme === 'light' ? 'bg-white text-slate-700 border-slate-200' : 'bg-slate-900 text-slate-300 border-slate-800/80' }}">
 
-                <!-- Sidebar Header / Logo -->
-                <div class="flex items-center justify-between h-16 px-5 border-b shrink-0 {{ $sidebarTheme === 'light' ? 'border-slate-100' : 'border-slate-800/80' }}">
-                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 group min-w-0">
+                <!-- Sidebar Header / Logo (Centered & Dynamic by Text Length) -->
+                <div class="relative flex items-center justify-center h-16 px-4 border-b shrink-0 {{ $sidebarTheme === 'light' ? 'border-slate-100 bg-white' : 'border-slate-800/80 bg-slate-900' }}">
+                    <a href="{{ route('admin.dashboard') }}" class="flex items-center justify-center gap-2.5 group w-full max-w-full text-center px-1 min-w-0" title="{{ e($appName) }}">
                         @if ($appLogo && \Illuminate\Support\Facades\Storage::disk('public')->exists($appLogo))
                             <img src="{{ \Illuminate\Support\Facades\Storage::url($appLogo) }}" alt="{{ e($appName) }}" class="w-9 h-9 object-contain rounded-xl shrink-0 group-hover:scale-105 transition-transform">
                         @else
@@ -148,13 +164,13 @@
                             </div>
                         @endif
 
-                        <span class="font-bold text-lg tracking-wide block leading-snug truncate {{ $sidebarTheme === 'light' ? 'text-slate-900' : 'text-slate-100' }}">
+                        <span class="font-bold tracking-tight block text-center {{ $brandTextSize }} {{ $brandLeading }} truncate max-w-[170px] {{ $sidebarTheme === 'light' ? 'text-slate-900' : 'text-slate-100' }}">
                             {{ e($appName) }}
                         </span>
                     </a>
 
-                    <button @click="sidebarOpen = false" class="md:hidden text-slate-400 hover:text-white focus:outline-none p-1">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button @click="sidebarOpen = false" class="md:hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white focus:outline-none p-1.5 rounded-lg transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
@@ -214,7 +230,7 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                         </svg>
-                        Monitoring Real-time
+                        Monitoring Ujian
                     </a>
 
                     <a href="{{ route('admin.hasil.index') }}"
@@ -273,7 +289,7 @@
                             </button>
                         @else
                             <!-- LOGO HEADER KHUSUS PESERTA -->
-                            <a href="{{ route('peserta.dashboard') }}" class="flex items-center gap-2.5">
+                            <a href="{{ route('peserta.dashboard') }}" class="flex items-center gap-2.5 min-w-0" title="{{ e($appName) }}">
                                 @if ($appLogo && \Illuminate\Support\Facades\Storage::disk('public')->exists($appLogo))
                                     <img src="{{ \Illuminate\Support\Facades\Storage::url($appLogo) }}" alt="{{ e($appName) }}" class="w-8 h-8 object-contain rounded-lg shrink-0">
                                 @else
@@ -282,7 +298,7 @@
                                     </div>
                                 @endif
 
-                                <span class="font-bold text-slate-800 text-sm tracking-tight hidden sm:inline-block truncate">
+                                <span class="font-bold text-slate-800 {{ $appNameLength <= 15 ? 'text-sm' : 'text-xs' }} tracking-tight hidden sm:inline-block truncate max-w-[200px]">
                                     {{ e($appName) }}
                                 </span>
                             </a>

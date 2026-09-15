@@ -29,7 +29,13 @@
             <div class="space-y-0.5 text-right pl-2">
                 <p class="text-[11px] font-bold text-slate-700">Gerbang Ujian Peserta</p>
                 <p class="text-[10px] font-semibold {{ $aksesUjianBuka ? 'text-emerald-600' : 'text-rose-600' }}">
-                    {{ $aksesUjianBuka ? '● Berjalan / Dibuka' : '○ Diberhentikan / Ditutup' }}
+                    @if($aksesUjianBuka)
+                        ● Berjalan / Dibuka
+                    @elseif(isset($ditutupPada) && $ditutupPada)
+                        ○ Freeze ({{ \Carbon\Carbon::createFromTimestamp($ditutupPada)->diffForHumans(null, true) }})
+                    @else
+                        ○ Diberhentikan / Ditutup
+                    @endif
                 </p>
             </div>
 

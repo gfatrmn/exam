@@ -21,6 +21,15 @@
             <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
                 Gerbang pelaksanaan ujian saat ini sedang ditutup atau belum dibuka oleh Administrator. Silakan hubungi pengawas atau tunggu informasi selanjutnya.
             </p>
+            <div class="mt-3 p-3 bg-blue-50/90 border border-blue-100 rounded-2xl text-[11px] text-blue-800 text-left flex items-start gap-2.5 shadow-2xs">
+                <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <div class="space-y-0.5">
+                    <p class="font-bold text-blue-900">Waktu Anda Di-freeze (Dihentikan Sementara)</p>
+                    <p class="text-blue-700 leading-tight">Sisa durasi pengerjaan Anda aman dan tidak akan berkurang. Waktu jeda penutupan akan dikompensasikan penuh saat gerbang dibuka kembali.</p>
+                </div>
+            </div>
         </div>
 
         <!-- CONTAINER UJIAN INFO -->

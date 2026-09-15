@@ -4,27 +4,37 @@
 
 @section('content')
 @php
-    $hasil = $attempt->hasilUjian ?? $hasilUjian ?? null;
-    $nilai = $hasil->nilai ?? 0.00;
-    $passingGrade = $ujian->passing_grade ?? 75.00;
-    $isLulus = $hasil ? ($hasil->status === 'lulus') : ($nilai >= $passingGrade);
+    $hasil = $hasil ?? $attempt->hasilUjian ?? $hasilUjian ?? null;
+    $nilai = (float) ($hasil->nilai ?? 0.00);
+    $passingGrade = (float) ($ujian->passing_grade ?? 75.00);
+    $isLulus = $hasil ? (strtolower($hasil->status ?? '') === 'lulus') : ($nilai >= $passingGrade);
+    $isLulusKebijakan = $isLulus && ($nilai < $passingGrade);
 
-    $totalSoal = $hasil->jumlah_soal ?? ($ujian->jumlah_soal ?? 0);
-    $progressPercent = min(100, max(0, (float) $nilai));
-    $passingPercent = min(100, max(0, (float) $passingGrade));
+    $totalSoal = (int) ($hasil->jumlah_soal ?? ($ujian->jumlah_soal ?? 0));
+    $progressPercent = min(100, max(0, $nilai));
+    $passingPercent = min(100, max(0, $passingGrade));
 
-    $isNilaiDirilis = $isNilaiDirilis ?? ($ujian->tampilkan_nilai ?? false);
+    $isNilaiDirilis = (bool) ($isNilaiDirilis ?? ($ujian->tampilkan_nilai ?? false));
 
-    $waktuSelesaiFormatted = isset($attempt->waktu_selesai)
-        ? \Carbon\Carbon::parse($attempt->waktu_selesai)->translatedFormat('d F Y, H:i')
+    $waktuSelesaiRaw = $attempt->submitted_at ?? $attempt->waktu_selesai ?? $hasil->waktu_selesai ?? null;
+    $waktuSelesaiFormatted = $waktuSelesaiRaw
+        ? \Carbon\Carbon::parse($waktuSelesaiRaw)->translatedFormat('d F Y, H:i')
         : now()->translatedFormat('d F Y, H:i');
 
     $waktuPengerjaan = '—';
-    if (isset($attempt->waktu_mulai) && isset($attempt->waktu_selesai)) {
-        $menit = \Carbon\Carbon::parse($attempt->waktu_mulai)->diffInMinutes(\Carbon\Carbon::parse($attempt->waktu_selesai));
-        $waktuPengerjaan = $menit . ' Menit';
+    if (isset($hasil) && ! empty($hasil->durasi_pengerjaan)) {
+        // durasi_pengerjaan disimpan dalam detik; konversi ke menit bulat
+        $totalDetik = (int) abs($hasil->durasi_pengerjaan);
+        $menit = (int) floor($totalDetik / 60);
+        $detik = $totalDetik % 60;
+        $waktuPengerjaan = $detik > 0 ? "{$menit} Mnt {$detik} Dtk" : "{$menit} Menit";
+    } elseif ($attempt->started_at && $attempt->submitted_at) {
+        $totalDetik = (int) abs($attempt->started_at->diffInSeconds($attempt->submitted_at));
+        $menit = (int) floor($totalDetik / 60);
+        $detik = $totalDetik % 60;
+        $waktuPengerjaan = $detik > 0 ? "{$menit} Mnt {$detik} Dtk" : "{$menit} Menit";
     } elseif (isset($ujian->durasi_menit)) {
-        $waktuPengerjaan = $ujian->durasi_menit . ' Menit';
+        $waktuPengerjaan = (int) $ujian->durasi_menit . ' Menit';
     }
 @endphp
 
@@ -80,9 +90,15 @@
                 <img src="{{ asset('images/undraw_done_erdp.png') }}" alt="Ujian Lulus" class="w-full h-auto object-contain">
             </div>
 
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mb-1">Selamat! Anda Lulus</h1>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mb-1">
+                {{ $isLulusKebijakan ? 'Selamat! Anda Dinyatakan Lulus' : 'Selamat! Anda Lulus' }}
+            </h1>
             <p class="text-xs text-slate-500 mb-4 max-w-sm leading-snug">
-                Anda telah berhasil memenuhi nilai minimum kelulusan ujian ini.
+                @if ($isLulusKebijakan)
+                    Berdasarkan peninjauan dan pertimbangan khusus panitia penyelenggara, Anda dinyatakan memenuhi kriteria kelulusan ujian ini.
+                @else
+                    Anda telah berhasil memenuhi nilai minimum kelulusan ujian ini.
+                @endif
             </p>
 
             <!-- Card Nilai Compact -->
@@ -95,8 +111,8 @@
                         </span>
                     </div>
                     <div class="text-right">
-                        <span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full border border-emerald-200 inline-block mb-1">
-                            LULUS
+                        <span class="px-2.5 py-0.5 {{ $isLulusKebijakan ? 'bg-teal-50 text-teal-800 border-teal-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200' }} text-[10px] font-bold rounded-full border inline-block mb-1">
+                            {{ $isLulusKebijakan ? 'LULUS (KEBIJAKAN)' : 'LULUS' }}
                         </span>
                         <span class="text-[11px] text-slate-500 block">Minimum: {{ number_format((float) $passingGrade, 0) }}</span>
                     </div>
@@ -105,6 +121,15 @@
                     <div class="absolute top-0 bottom-0 w-0.5 bg-slate-600 z-10" style="left: {{ $passingPercent }}%;"></div>
                     <div class="h-full bg-emerald-500 rounded-full" style="width: {{ $progressPercent }}%;"></div>
                 </div>
+
+                @if ($isLulusKebijakan)
+                    <div class="mt-3 pt-2.5 border-t border-slate-200/70 flex items-start gap-2 text-slate-600 text-[11px] leading-relaxed">
+                        <svg class="w-4 h-4 text-teal-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Status kelulusan Anda ditetapkan berdasarkan pertimbangan khusus atau kebijakan panitia ujian.</span>
+                    </div>
+                @endif
             </div>
 
             <!-- Grid Info Ringkas -->

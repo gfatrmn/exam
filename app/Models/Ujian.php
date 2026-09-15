@@ -23,14 +23,16 @@ class Ujian extends Model
         'is_random_soal',
         'is_random_opsi',
         'is_published',
+        'tampilkan_nilai',
     ];
 
     protected $casts = [
-        'waktu_mulai'   => 'datetime',
+        'waktu_mulai' => 'datetime',
         'waktu_selesai' => 'datetime',
-        'is_random_soal'=> 'boolean',
-        'is_random_opsi'=> 'boolean',
-        'is_published'  => 'boolean',
+        'is_random_soal' => 'boolean',
+        'is_random_opsi' => 'boolean',
+        'is_published' => 'boolean',
+        'tampilkan_nilai' => 'boolean',
         'passing_grade' => 'float',
     ];
 

@@ -16,7 +16,7 @@
             </svg>
             <div class="space-y-0.5">
                 <h2 class="text-base font-bold text-slate-800 tracking-tight flex items-center gap-2 leading-snug">
-                    Real-Time Exam Monitoring
+                    Monitoring Ujian
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-100 uppercase">Live Engine</span>
                 </h2>
                 <p class="text-xs text-slate-500 leading-normal">Pantau status pengerjaan, koneksi, dan indikator kecurangan peserta secara langsung.</p>

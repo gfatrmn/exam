@@ -34,7 +34,7 @@
                     :class="stats.is_published ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100' :
                         'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'">
                     <span x-show="!isToggling"
-                        x-text="stats.is_published ? '👁️ Nilai Rilis ke Peserta' : '🔒 Nilai Terkunci (Draft)'"></span>
+                        x-text="stats.is_published ? 'Nilai Rilis ke Peserta' : 'Nilai Terkunci'"></span>
                     <span x-show="isToggling" x-cloak class="flex items-center gap-1.5">
                         <svg class="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
@@ -217,8 +217,8 @@
                         <select x-model="selectedStatus" @change="fetchRealtimeData()"
                             class="w-full py-1.5 px-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer">
                             <option value="semua">Semua Status</option>
-                            <option value="lulus">✓ Lulus</option>
-                            <option value="tidak_lulus">✕ Tidak Lulus</option>
+                            <option value="lulus">Lulus</option>
+                            <option value="tidak_lulus">Tidak Lulus</option>
                         </select>
                     </div>
 
@@ -320,7 +320,7 @@
                                         <span>
                                             <span
                                                 class="no-print inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                ✓ 0x Bersih
+                                                0x
                                             </span>
                                             <span class="hidden print:inline">0x</span>
                                         </span>
@@ -329,7 +329,7 @@
                                         <span>
                                             <span
                                                 class="no-print inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">
-                                                ⚠️ <span x-text="item.total_pelanggaran + 'x'"></span>
+                                                <span x-text="item.total_pelanggaran + 'x'"></span>
                                             </span>
                                             <span class="hidden print:inline"
                                                 x-text="item.total_pelanggaran + 'x'"></span>
@@ -355,12 +355,12 @@
                                         class="cursor-pointer transition-transform active:scale-95 no-print">
                                         <template x-if="item.is_lulus">
                                             <span
-                                                class="px-3 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">✓
+                                                class="px-3 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">
                                                 LULUS</span>
                                         </template>
                                         <template x-if="!item.is_lulus">
                                             <span
-                                                class="px-3 py-1 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">✕
+                                                class="px-3 py-1 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">
                                                 TIDAK LULUS</span>
                                         </template>
                                     </button>

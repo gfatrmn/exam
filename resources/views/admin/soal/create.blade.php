@@ -14,23 +14,6 @@
         </a>
     </div>
 
-    <!-- CARD HEADER FORMULIR -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex items-center gap-3.5">
-        <div class="p-2.5 rounded-xl bg-brand-primary-light text-brand-primary shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-            </svg>
-        </div>
-        <div class="space-y-0.5">
-            <h2 class="text-base font-bold text-slate-800 tracking-tight leading-snug">
-                Formulir Butir Soal Ujian
-            </h2>
-            <p class="text-xs text-slate-500 leading-normal">
-                Lengkapi kategori, pertanyaan, pilihan jawaban (A-E), dan kunci jawaban di bawah ini.
-            </p>
-        </div>
-    </div>
-
     <!-- NOTIFIKASI ERROR -->
     @if ($errors->any())
         <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1">

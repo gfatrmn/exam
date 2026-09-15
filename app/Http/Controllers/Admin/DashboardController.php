@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\KategoriSoal;
 use App\Models\Peserta;
 use App\Models\Soal;
@@ -77,8 +78,9 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        // 5. Status Akses Ujian Global
+        // 5. Status Akses Ujian Global & Waktu Freeze (Jika Ada)
         $aksesUjianBuka = (bool) Cache::get('sistem_akses_ujian_buka', true);
+        $ditutupPada = Cache::get('sistem_akses_ujian_ditutup_pada');
 
         return view('admin.dashboard', compact(
             'totalPeserta',
@@ -91,24 +93,85 @@ class DashboardController extends Controller
             'persenSelesai',
             'topPeserta',
             'distribusiInstansi',
-            'aksesUjianBuka'
+            'aksesUjianBuka',
+            'ditutupPada'
         ));
     }
 
     /**
      * Switch On/Off Gerbang Akses Ujian bagi Seluruh Peserta.
+     * Mengimplementasikan fitur Freeze / Pause Waktu Otomatis berkinerja tinggi (Atomic Single Query).
      */
     public function toggleUjianAkses(Request $request): RedirectResponse
     {
         $currentState = (bool) Cache::get('sistem_akses_ujian_buka', true);
-        $newState = !$currentState;
+        $newState = ! $currentState;
 
-        // Simpan Permanen ke Cache Server
+        // 1. Simpan State Baru ke Cache Server (Redis/Database Cache)
         Cache::forever('sistem_akses_ujian_buka', $newState);
 
-        $statusTeks = $newState ? 'DIBUKA' : 'DITUTUP';
-        $alertType = $newState ? 'success' : 'warning';
+        if (! $newState) {
+            // =========================================================================
+            // AKSI: GERBANG DITUTUP (FREEZE / PAUSE WAKTU UJIAN)
+            // =========================================================================
+            $nowTimestamp = now()->timestamp;
+            Cache::forever('sistem_akses_ujian_ditutup_pada', $nowTimestamp);
 
-        return redirect()->back()->with($alertType, "Akses pengerjaan ujian secara global berhasil {$statusTeks}.");
+            AuditLog::log(
+                'ujian.freeze_access',
+                'Gerbang akses ujian ditutup secara global oleh Administrator (penghitungan waktu pengerjaan di-freeze sementara).'
+            );
+
+            return redirect()->back()->with('warning', 'Akses pengerjaan ujian secara global berhasil DITUTUP. Waktu ujian seluruh peserta saat ini otomatis di-freeze (dihentikan sementara).');
+        } else {
+            // =========================================================================
+            // AKSI: GERBANG DIBUKA KEMBALI (UNFREEZE / RESUME & KOMPENSASI WAKTU OTOMATIS)
+            // =========================================================================
+            $closedTimestamp = Cache::pull('sistem_akses_ujian_ditutup_pada');
+            $affected = 0;
+            $durasiTeks = '';
+
+            if ($closedTimestamp) {
+                $deltaSeconds = max(0, now()->timestamp - (int) $closedTimestamp);
+
+                // Minimal jeda 3 detik agar tidak memicu update jika tombol hanya diklik on/off instan
+                if ($deltaSeconds >= 3) {
+                    // ATOMIC SINGLE QUERY UPDATE (PERFORMA TINGGI O(1))
+                    // Langsung dieksekusi di level database engine tanpa overhead looping model Eloquent
+                    $driver = DB::getDriverName();
+                    $dateAddExpr = ($driver === 'sqlite')
+                        ? "datetime(expired_at, '+".(int) $deltaSeconds." seconds')"
+                        : 'DATE_ADD(expired_at, INTERVAL '.(int) $deltaSeconds.' SECOND)';
+
+                    $affected = DB::table('ujian_pesertas')
+                        ->where('status', 'in_progress')
+                        ->whereNotNull('expired_at')
+                        ->update([
+                            'expired_at' => DB::raw($dateAddExpr),
+                        ]);
+
+                    if ($deltaSeconds >= 60) {
+                        $menit = floor($deltaSeconds / 60);
+                        $detik = $deltaSeconds % 60;
+                        $durasiTeks = $detik > 0 ? "{$menit} menit {$detik} detik" : "{$menit} menit";
+                    } else {
+                        $durasiTeks = "{$deltaSeconds} detik";
+                    }
+
+                    AuditLog::log(
+                        'ujian.resume_access',
+                        "Gerbang akses ujian dibuka kembali. Waktu {$affected} peserta aktif otomatis dikompensasikan perpanjangan {$durasiTeks}.",
+                        ['delta_seconds' => $deltaSeconds, 'affected_peserta' => $affected]
+                    );
+                }
+            }
+
+            $pesan = 'Akses pengerjaan ujian secara global berhasil DIBUKA KEMBALI.';
+            if ($affected > 0 && ! empty($durasiTeks)) {
+                $pesan .= " Waktu pengerjaan {$affected} peserta aktif otomatis dikompensasikan perpanjangan selama {$durasiTeks}.";
+            }
+
+            return redirect()->back()->with('success', $pesan);
+        }
     }
 }
