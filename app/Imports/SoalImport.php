@@ -2,9 +2,9 @@
 
 namespace App\Imports;
 
-use App\Models\Soal;
-use App\Models\PilihanJawaban;
 use App\Models\KategoriSoal;
+use App\Models\PilihanJawaban;
+use App\Models\Soal;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
@@ -22,16 +22,16 @@ class SoalImport implements OnEachRow, WithHeadingRow, WithValidation
         // Cari ID kategori berdasarkan kode kategori (misal: KTG-NOC)
         $kategori = KategoriSoal::where('kode_kategori', trim($data['kode_kategori']))->first();
 
-        if (!$kategori) {
+        if (! $kategori) {
             return; // Lewati jika kode kategori tidak ditemukan
         }
 
         // 1. Simpan Data Utama Soal
         $soal = Soal::create([
             'kategori_soal_id' => $kategori->id,
-            'pertanyaan'       => trim($data['pertanyaan']),
-            'pembahasan'       => !empty($data['pembahasan']) ? trim($data['pembahasan']) : null,
-            'bobot_nilai'      => !empty($data['bobot_nilai']) ? (int) $data['bobot_nilai'] : 1,
+            'pertanyaan' => trim($data['pertanyaan']),
+            'pembahasan' => ! empty($data['pembahasan']) ? trim($data['pembahasan']) : null,
+            'bobot_nilai' => ! empty($data['bobot_nilai']) ? (int) $data['bobot_nilai'] : 1,
         ]);
 
         // 2. Kumpulkan Opsi Jawaban (opsi_a s/d opsi_e)
@@ -50,10 +50,10 @@ class SoalImport implements OnEachRow, WithHeadingRow, WithValidation
         $kunciIndex = $hurufKeIndex[$kunciInput] ?? 0;
 
         foreach ($opsiKeys as $index => $key) {
-            if (!empty($data[$key])) {
+            if (! empty($data[$key])) {
                 PilihanJawaban::create([
-                    'soal_id'          => $soal->id,
-                    'teks_pilihan'     => trim($data[$key]),
+                    'soal_id' => $soal->id,
+                    'teks_pilihan' => trim($data[$key]),
                     'is_jawaban_benar' => ($index === $kunciIndex),
                 ]);
             }
@@ -67,11 +67,11 @@ class SoalImport implements OnEachRow, WithHeadingRow, WithValidation
     {
         return [
             '*.kode_kategori' => ['required', 'exists:kategori_soals,kode_kategori'],
-            '*.pertanyaan'    => ['required', 'string'],
-            '*.opsi_a'        => ['required'],
-            '*.opsi_b'        => ['required'],
-            '*.opsi_c'        => ['required'],
-            '*.opsi_d'        => ['required'],
+            '*.pertanyaan' => ['required', 'string'],
+            '*.opsi_a' => ['required'],
+            '*.opsi_b' => ['required'],
+            '*.opsi_c' => ['required'],
+            '*.opsi_d' => ['required'],
             '*.kunci_jawaban' => ['required', 'in:a,b,c,d,e,A,B,C,D,E'],
         ];
     }

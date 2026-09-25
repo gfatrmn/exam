@@ -126,7 +126,7 @@ class UjianController extends Controller
         } catch (\Exception $e) {
             return redirect()->back()
                 ->withInput()
-                ->with('error', 'Terjadi kesalahan sistem saat menyimpan data: ' . $e->getMessage());
+                ->with('error', 'Terjadi kesalahan sistem saat menyimpan data: '.$e->getMessage());
         }
     }
 
@@ -227,7 +227,7 @@ class UjianController extends Controller
 
         AuditLog::log(
             'ujian.toggle_publish',
-            "Mengubah status publikasi ujian '{$ujian->judul}' menjadi: " . ($newStatus ? 'Published' : 'Draft'),
+            "Mengubah status publikasi ujian '{$ujian->judul}' menjadi: ".($newStatus ? 'Published' : 'Draft'),
             ['ujian_id' => $ujian->id, 'is_published' => $newStatus]
         );
 

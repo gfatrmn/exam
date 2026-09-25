@@ -26,12 +26,12 @@ class ExamService
                 ->lockForUpdate()
                 ->first();
 
-            if (!$attempt || $attempt->status === 'assigned') {
+            if (! $attempt || $attempt->status === 'assigned') {
                 $startedAt = now();
                 $expiredAt = $startedAt->copy()->addMinutes($ujian->durasi_menit);
 
-                if (!$attempt) {
-                    $attempt = new UjianPeserta();
+                if (! $attempt) {
+                    $attempt = new UjianPeserta;
                     $attempt->ujian_id = $ujian->id;
                     $attempt->peserta_id = $peserta->id;
                 }
@@ -50,7 +50,7 @@ class ExamService
 
             // Generate Susunan Soal Teracak jika belum ada
             $hasQuestions = UjianSoal::where('ujian_peserta_id', $attempt->id)->exists();
-            if (!$hasQuestions) {
+            if (! $hasQuestions) {
                 $this->generateExamQuestions($attempt, $ujian);
             }
 
@@ -88,7 +88,9 @@ class ExamService
 
         foreach ($shuffledSoalIds as $index => $soalId) {
             $soal = $soals->get($soalId);
-            if (!$soal) continue;
+            if (! $soal) {
+                continue;
+            }
 
             $pilihanIds = $soal->pilihanJawabans->pluck('id');
 
@@ -99,16 +101,16 @@ class ExamService
             }
 
             $insertBatch[] = [
-                'ujian_peserta_id'   => $attempt->id,
-                'soal_id'            => $soalId,
-                'urutan_soal'        => $index + 1,
+                'ujian_peserta_id' => $attempt->id,
+                'soal_id' => $soalId,
+                'urutan_soal' => $index + 1,
                 'urutan_pilihan_ids' => json_encode($pilihanIdsArray),
-                'created_at'         => $now,
-                'updated_at'         => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
             ];
         }
 
-        if (!empty($insertBatch)) {
+        if (! empty($insertBatch)) {
             UjianSoal::insert($insertBatch);
         }
     }

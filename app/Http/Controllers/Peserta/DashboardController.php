@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\Peserta;
 
 use App\Http\Controllers\Controller;
+use App\Models\Peserta;
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
-use Illuminate\Http\Request;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -16,7 +17,7 @@ class DashboardController extends Controller
      */
     public function index(): View
     {
-        /** @var \App\Models\Peserta $peserta */
+        /** @var Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
         // 1. Ambil seluruh ujian yang PUBLISHED (Hanya ambil kolom yang diperlukan)
@@ -37,9 +38,9 @@ class DashboardController extends Controller
                 $insertData = [];
                 foreach ($missingUjianIds as $ujianId) {
                     $insertData[] = [
-                        'ujian_id'   => $ujianId,
+                        'ujian_id' => $ujianId,
                         'peserta_id' => $peserta->id,
-                        'status'     => 'assigned',
+                        'status' => 'assigned',
                         'created_at' => $now,
                         'updated_at' => $now,
                     ];
@@ -50,17 +51,18 @@ class DashboardController extends Controller
 
         // 3. Eager load & Urutkan Ujian Berdasarkan Prioritas Status (Multi-level Sorting)
         $ujians = Ujian::with([
-                'kategori:id,nama_kategori',
-                'ujianPesertas' => function ($query) use ($peserta) {
-                    $query->where('peserta_id', $peserta->id)
-                          ->with(['hasilUjian:id,ujian_peserta_id,nilai,status,jumlah_soal,jumlah_benar,waktu_selesai,durasi_pengerjaan']);
-                }
-            ])
+            'kategori:id,nama_kategori',
+            'ujianPesertas' => function ($query) use ($peserta) {
+                $query->where('peserta_id', $peserta->id)
+                    ->with(['hasilUjian:id,ujian_peserta_id,nilai,status,jumlah_soal,jumlah_benar,waktu_selesai,durasi_pengerjaan']);
+            },
+        ])
             ->where('is_published', true)
             ->get()
             ->map(function ($ujian) {
                 $ujian->attempts = $ujian->ujianPesertas;
                 $ujian->soals_count = $ujian->jumlah_soal;
+
                 return $ujian;
             })
             // IMPLEMENTASI MULTI-LEVEL SORTING
@@ -68,8 +70,8 @@ class DashboardController extends Controller
                 $attempt = $ujian->attempts->first();
                 $status = $attempt->status ?? 'assigned';
                 $now = now();
-                $waktuMulai = $ujian->waktu_mulai ? \Carbon\Carbon::parse($ujian->waktu_mulai) : null;
-                $waktuSelesai = $ujian->waktu_selesai ? \Carbon\Carbon::parse($ujian->waktu_selesai) : null;
+                $waktuMulai = $ujian->waktu_mulai ? Carbon::parse($ujian->waktu_mulai) : null;
+                $waktuSelesai = $ujian->waktu_selesai ? Carbon::parse($ujian->waktu_selesai) : null;
 
                 $isBelumMulai = $waktuMulai && $now->lessThan($waktuMulai);
                 $isSudahSelesai = $waktuSelesai && $now->greaterThan($waktuSelesai);
@@ -80,7 +82,7 @@ class DashboardController extends Controller
                 }
 
                 // Priority 2: Tersedia / Siap Dikerjakan (Urutan 200)
-                if ($status === 'assigned' && !$isBelumMulai && !$isSudahSelesai) {
+                if ($status === 'assigned' && ! $isBelumMulai && ! $isSudahSelesai) {
                     return 200;
                 }
 
@@ -91,7 +93,8 @@ class DashboardController extends Controller
 
                 // Priority 4: Selesai / Submitted (Urutan 400 + Inverse Timestamp Submitted)
                 if ($status === 'submitted') {
-                    $submittedAt = $attempt->submitted_at ? \Carbon\Carbon::parse($attempt->submitted_at) : $now;
+                    $submittedAt = $attempt->submitted_at ? Carbon::parse($attempt->submitted_at) : $now;
+
                     return 4000000000 + (2147483647 - $submittedAt->timestamp);
                 }
 
@@ -108,16 +111,16 @@ class DashboardController extends Controller
      */
     public function showInstructions(Ujian $ujian): View
     {
-        /** @var \App\Models\Peserta $peserta */
+        /** @var Peserta $peserta */
         $peserta = Auth::guard('peserta')->user();
 
-        if (!$ujian->is_published) {
+        if (! $ujian->is_published) {
             abort(403, 'Ujian ini belum diterbitkan oleh administrator.');
         }
 
         $attempt = UjianPeserta::firstOrCreate(
             [
-                'ujian_id'   => $ujian->id,
+                'ujian_id' => $ujian->id,
                 'peserta_id' => $peserta->id,
             ],
             [

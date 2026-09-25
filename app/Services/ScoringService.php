@@ -29,13 +29,13 @@ class ScoringService
         $jawaban = Jawaban::updateOrCreate(
             [
                 'ujian_peserta_id' => $attempt->id,
-                'soal_id'          => $soalId,
+                'soal_id' => $soalId,
             ],
             [
                 'pilihan_jawaban_id' => $pilihanJawabanId,
-                'is_correct'         => $isCorrect,
-                'bobot_diperoleh'    => $bobotDiperoleh,
-                'answered_at'        => now(),
+                'is_correct' => $isCorrect,
+                'bobot_diperoleh' => $bobotDiperoleh,
+                'answered_at' => now(),
             ]
         );
 
@@ -52,14 +52,14 @@ class ScoringService
         $jawaban = Jawaban::firstOrCreate(
             [
                 'ujian_peserta_id' => $attempt->id,
-                'soal_id'          => $soalId,
+                'soal_id' => $soalId,
             ],
             [
                 'is_bookmarked' => false,
             ]
         );
 
-        $newBookmarkState = !$jawaban->is_bookmarked;
+        $newBookmarkState = ! $jawaban->is_bookmarked;
         $jawaban->update(['is_bookmarked' => $newBookmarkState]);
 
         return $newBookmarkState;
@@ -86,19 +86,19 @@ class ScoringService
 
             $statsJawaban = DB::table('jawabans')
                 ->where('ujian_peserta_id', $attempt->id)
-                ->selectRaw("
+                ->selectRaw('
                     COUNT(pilihan_jawaban_id) as jumlah_dijawab,
                     SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) as jumlah_benar,
                     SUM(CASE WHEN is_correct = 0 AND pilihan_jawaban_id IS NOT NULL THEN 1 ELSE 0 END) as jumlah_salah,
                     SUM(bobot_diperoleh) as total_bobot
-                ")
+                ')
                 ->first();
 
             $jumlahDijawab = $statsJawaban->jumlah_dijawab ?? 0;
-            $jumlahBenar   = $statsJawaban->jumlah_benar ?? 0;
-            $jumlahSalah   = $statsJawaban->jumlah_salah ?? 0;
-            $jumlahKosong  = max(0, $totalSoal - $jumlahDijawab);
-            $totalBobot    = $statsJawaban->total_bobot ?? 0;
+            $jumlahBenar = $statsJawaban->jumlah_benar ?? 0;
+            $jumlahSalah = $statsJawaban->jumlah_salah ?? 0;
+            $jumlahKosong = max(0, $totalSoal - $jumlahDijawab);
+            $totalBobot = $statsJawaban->total_bobot ?? 0;
 
             $maxBobot = DB::table('ujian_soals')
                 ->join('soals', 'ujian_soals.soal_id', '=', 'soals.id')
@@ -111,7 +111,7 @@ class ScoringService
 
             $nilaiAkhir = round(($totalBobot / $maxBobot) * 100, 2);
             $passingGrade = $attempt->ujian->passing_grade ?? 70.00;
-            $statusLulus  = $nilaiAkhir >= $passingGrade ? 'lulus' : 'tidak_lulus';
+            $statusLulus = $nilaiAkhir >= $passingGrade ? 'lulus' : 'tidak_lulus';
 
             // HITUNG DURASI PERSISI (Waktu Mulai vs Waktu Submit Akhir)
             $waktuMulai = $attempt->started_at ? Carbon::parse($attempt->started_at) : $now;
@@ -126,16 +126,16 @@ class ScoringService
             return HasilUjian::updateOrCreate(
                 ['ujian_peserta_id' => $attempt->id],
                 [
-                    'jumlah_soal'       => $totalSoal,
-                    'jumlah_dijawab'    => $jumlahDijawab,
-                    'jumlah_benar'      => $jumlahBenar,
-                    'jumlah_salah'      => $jumlahSalah,
-                    'jumlah_kosong'     => $jumlahKosong,
-                    'total_bobot'       => $totalBobot,
-                    'nilai'             => $nilaiAkhir,
-                    'status'            => $statusLulus,
-                    'waktu_mulai'       => $waktuMulai,
-                    'waktu_selesai'     => $now,
+                    'jumlah_soal' => $totalSoal,
+                    'jumlah_dijawab' => $jumlahDijawab,
+                    'jumlah_benar' => $jumlahBenar,
+                    'jumlah_salah' => $jumlahSalah,
+                    'jumlah_kosong' => $jumlahKosong,
+                    'total_bobot' => $totalBobot,
+                    'nilai' => $nilaiAkhir,
+                    'status' => $statusLulus,
+                    'waktu_mulai' => $waktuMulai,
+                    'waktu_selesai' => $now,
                     'durasi_pengerjaan' => $durasiDetik, // Simpan total Detik mutlak
                 ]
             );

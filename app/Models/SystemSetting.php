@@ -19,7 +19,8 @@ class SystemSetting extends Model
     {
         return Cache::rememberForever("system_setting.{$key}", function () use ($key, $default) {
             $setting = static::where('key', $key)->first();
-            return $setting && !is_null($setting->value) ? $setting->value : $default;
+
+            return $setting && ! is_null($setting->value) ? $setting->value : $default;
         });
     }
 

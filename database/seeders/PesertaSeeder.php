@@ -42,7 +42,7 @@ class PesertaSeeder extends Seeder
             'Elisa Wahyudi', 'Fikri Kristianto', 'Gilang Prasetyo', 'Hana Suwandi', 'Irfan Trianto',
             'Intan Azhari', 'Kevin Mulyadi', 'Lia Irawan', 'Maya Subagyo', 'Naufal Handoko',
             'Olga Laksana', 'Pratama Sanjaya', 'Rahmat Sudarsono', 'Sari Kurnia', 'Taufik Ananda',
-            'Umar Setyawan', 'Vera Pradipta', 'Wilandari Wicaksono', 'Yulia Hermawan', 'Zainal Basuki'
+            'Umar Setyawan', 'Vera Pradipta', 'Wilandari Wicaksono', 'Yulia Hermawan', 'Zainal Basuki',
         ];
 
         foreach ($namaSampel as $index => $nama) {
@@ -57,11 +57,11 @@ class PesertaSeeder extends Seeder
                     'nomor_peserta' => "PKL-2026-{$nomorUrut}",
                 ],
                 [
-                    'nama_lengkap'  => $nama,
-                    'email'         => "peserta{$nomorUrut}@pkl-exam.test",
-                    'nomor_telepon' => '0812' . rand(10000000, 99999999),
+                    'nama_lengkap' => $nama,
+                    'email' => "peserta{$nomorUrut}@pkl-exam.test",
+                    'nomor_telepon' => '0812'.rand(10000000, 99999999),
                     'asal_instansi' => $instansi,
-                    'password'      => $defaultPassword,
+                    'password' => $defaultPassword,
                 ]
             );
         }

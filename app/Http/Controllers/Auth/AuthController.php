@@ -42,18 +42,18 @@ class AuthController extends Controller
         // 2. Validasi Input
         $request->validate([
             'login_input' => ['required', 'string'],
-            'password'    => ['required', 'string'],
+            'password' => ['required', 'string'],
         ], [
             'login_input.required' => 'Email / Nama / ID Peserta wajib diisi.',
-            'password.required'    => 'Password wajib diisi.',
+            'password.required' => 'Password wajib diisi.',
         ]);
 
         $loginInput = $request->input('login_input');
-        $password   = $request->input('password');
-        $remember   = $request->boolean('remember');
+        $password = $request->input('password');
+        $remember = $request->boolean('remember');
 
         // 3. Proteksi Rate Limiter (Max 5x percobaan salah per IP & input)
-        $throttleKey = Str::lower($loginInput) . '|' . $request->ip();
+        $throttleKey = Str::lower($loginInput).'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
             throw ValidationException::withMessages([
@@ -84,7 +84,7 @@ class AuthController extends Controller
             $peserta = Auth::guard('peserta')->user();
 
             // Check Status Keaktifan Akun Peserta
-            if (isset($peserta->is_active) && !$peserta->is_active) {
+            if (isset($peserta->is_active) && ! $peserta->is_active) {
                 Auth::guard('peserta')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();

@@ -10,7 +10,7 @@
         $ujianPeserta = $attempt->ujianPeserta;
         $peserta = $ujianPeserta->peserta ?? null;
         $ujian = $ujianPeserta->ujian ?? null;
-        $jawabans = $ujianPeserta->jawabans ?? collect();
+        $daftarEvaluasi = $evaluasiSoals ?? $ujianPeserta->jawabans ?? collect();
     @endphp
 
     <!-- HEADER & ACTION BAR -->
@@ -78,19 +78,19 @@
             </span>
         </div>
 
-        @forelse ($jawabans as $index => $detail)
+        @forelse ($daftarEvaluasi as $index => $item)
             @php
-                $soal = $detail->soal;
-                $pilihanJawabanPesertaId = $detail->pilihan_jawaban_id;
-                $isCorrect = (bool) $detail->is_correct;
-                $isAnswered = !is_null($pilihanJawabanPesertaId);
-
-                $opsiPilihan = $soal->pilihanJawabans ?? collect();
+                $soal = data_get($item, 'soal');
+                $nomorSoal = data_get($item, 'nomor_soal', $index + 1);
+                $pilihanJawabanPesertaId = data_get($item, 'pilihan_jawaban_id');
+                $isCorrect = (bool) data_get($item, 'is_correct', false);
+                $isAnswered = (bool) data_get($item, 'is_answered', !is_null($pilihanJawabanPesertaId));
+                $opsiPilihan = data_get($item, 'opsi_pilihan', $soal?->pilihanJawabans ?? collect());
             @endphp
 
             <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
                 <div class="flex items-start justify-between gap-3">
-                    <span class="font-bold text-slate-500 text-xs">Soal No. {{ $index + 1 }}</span>
+                    <span class="font-bold text-slate-500 text-xs">Soal No. {{ $nomorSoal }}</span>
                     <div>
                         @if (!$isAnswered)
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Tidak Dijawab</span>
@@ -103,6 +103,12 @@
                 </div>
 
                 <p class="text-slate-800 font-medium leading-relaxed">{{ $soal->pertanyaan ?? 'Pertanyaan tidak ditemukan.' }}</p>
+
+                @if (!empty($soal?->gambar))
+                    <div class="mt-2">
+                        <img src="{{ asset('storage/' . $soal->gambar) }}" alt="Gambar Soal" class="max-h-60 rounded-xl border border-slate-200 object-contain">
+                    </div>
+                @endif
 
                 <!-- PILIHAN OPSI A-E -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
@@ -134,7 +140,7 @@
             </div>
         @empty
             <div class="p-8 text-center bg-white rounded-2xl border border-slate-200/80 text-slate-400">
-                Belum ada rincian lembar jawaban yang tersimpan untuk peserta ini.
+                Belum ada rincian lembar evaluasi soal yang tersimpan untuk peserta ini.
             </div>
         @endforelse
     </div>

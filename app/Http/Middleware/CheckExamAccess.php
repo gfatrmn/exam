@@ -14,13 +14,13 @@ class CheckExamAccess
         // Ambil status akses global dari cache (default: true)
         $aksesUjianBuka = (bool) Cache::get('sistem_akses_ujian_buka', true);
 
-        if (!$aksesUjianBuka) {
+        if (! $aksesUjianBuka) {
             // 1. Jika request via AJAX/Fetch (Auto-Save / Toggle Bookmark)
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Akses pengerjaan ujian secara global telah ditutup oleh administrator.',
-                    'access_closed' => true
+                    'access_closed' => true,
                 ], 403);
             }
 

@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\HasilUjian;
+use App\Models\Soal;
 use App\Models\Ujian;
+use App\Models\UjianPeserta;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -260,12 +263,16 @@ class HasilUjianController extends Controller
      */
     public function show(int|string $id, Request $request)
     {
+        $targetHasilId = $request->get('hasil_id', $id);
+
         $attempt = HasilUjian::with([
             'ujianPeserta.peserta',
-            'ujianPeserta.ujian:id,judul,passing_grade,durasi_menit,tampilkan_nilai',
+            'ujianPeserta.ujian:id,judul,passing_grade,durasi_menit,tampilkan_nilai,kategori_soal_id',
+            'ujianPeserta.ujianSoals' => fn ($q) => $q->orderBy('urutan_soal', 'asc'),
+            'ujianPeserta.ujianSoals.soal.pilihanJawabans',
             'ujianPeserta.jawabans.soal.pilihanJawabans',
             'ujianPeserta.jawabans.pilihanJawaban',
-        ])->findOrFail($id);
+        ])->findOrFail($targetHasilId);
 
         $pesertaId = $attempt->ujianPeserta->peserta_id;
 
@@ -277,18 +284,108 @@ class HasilUjianController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        $targetHasilId = $request->get('hasil_id', $attempt->id);
+        $evaluasiSoals = $this->buildEvaluasiSoals($attempt->ujianPeserta);
 
-        if ($targetHasilId != $attempt->id) {
-            $attempt = HasilUjian::with([
-                'ujianPeserta.peserta',
-                'ujianPeserta.ujian:id,judul,passing_grade,durasi_menit,tampilkan_nilai',
-                'ujianPeserta.jawabans.soal.pilihanJawabans',
-                'ujianPeserta.jawabans.pilihanJawaban',
-            ])->findOrFail($targetHasilId);
+        return view('admin.hasil.show', compact('attempt', 'riwayatUjianPeserta', 'evaluasiSoals'));
+    }
+
+    /**
+     * Membangun daftar evaluasi seluruh soal untuk ujian peserta (baik yang dijawab maupun tidak dijawab).
+     */
+    private function buildEvaluasiSoals(?UjianPeserta $ujianPeserta): Collection
+    {
+        if (! $ujianPeserta) {
+            return collect();
         }
 
-        return view('admin.hasil.show', compact('attempt', 'riwayatUjianPeserta'));
+        $jawabansBySoal = $ujianPeserta->jawabans->keyBy('soal_id');
+        $evaluasiSoals = collect();
+
+        // 1. Prioritas Utama: Ambil dari susunan soal terdaftar untuk peserta ini (UjianSoal)
+        if ($ujianPeserta->ujianSoals->isNotEmpty()) {
+            foreach ($ujianPeserta->ujianSoals as $index => $ujianSoal) {
+                $soal = $ujianSoal->soal;
+                if (! $soal) {
+                    continue;
+                }
+
+                $jawaban = $jawabansBySoal->get($soal->id);
+                $pilihanJawabanId = $jawaban?->pilihan_jawaban_id;
+                $isAnswered = ! is_null($pilihanJawabanId);
+                $isCorrect = (bool) ($jawaban?->is_correct ?? false);
+
+                // Rekonstruksi urutan opsi jawaban yang dilihat peserta jika diacak
+                $opsiPilihan = $soal->pilihanJawabans ?? collect();
+                if (! empty($ujianSoal->urutan_pilihan_ids) && is_array($ujianSoal->urutan_pilihan_ids)) {
+                    $pilihanMap = $opsiPilihan->keyBy('id');
+                    $orderedPilihan = collect();
+                    foreach ($ujianSoal->urutan_pilihan_ids as $pid) {
+                        if ($pilihanMap->has($pid)) {
+                            $orderedPilihan->push($pilihanMap->get($pid));
+                        }
+                    }
+                    if ($orderedPilihan->isNotEmpty()) {
+                        $opsiPilihan = $orderedPilihan;
+                    }
+                }
+
+                $evaluasiSoals->push((object) [
+                    'nomor_soal' => $ujianSoal->urutan_soal ?? ($index + 1),
+                    'soal' => $soal,
+                    'pilihan_jawaban_id' => $pilihanJawabanId,
+                    'is_answered' => $isAnswered,
+                    'is_correct' => $isCorrect,
+                    'is_bookmarked' => (bool) ($jawaban?->is_bookmarked ?? false),
+                    'opsi_pilihan' => $opsiPilihan,
+                ]);
+            }
+
+            return $evaluasiSoals;
+        }
+
+        // 2. Fallback: Jika data tidak memiliki record ujian_soals, ambil dari riwayat jawabans
+        if ($ujianPeserta->jawabans->isNotEmpty()) {
+            foreach ($ujianPeserta->jawabans as $index => $jawaban) {
+                $soal = $jawaban->soal;
+                if (! $soal) {
+                    continue;
+                }
+
+                $evaluasiSoals->push((object) [
+                    'nomor_soal' => $index + 1,
+                    'soal' => $soal,
+                    'pilihan_jawaban_id' => $jawaban->pilihan_jawaban_id,
+                    'is_answered' => ! is_null($jawaban->pilihan_jawaban_id),
+                    'is_correct' => (bool) $jawaban->is_correct,
+                    'is_bookmarked' => (bool) $jawaban->is_bookmarked,
+                    'opsi_pilihan' => $soal->pilihanJawabans ?? collect(),
+                ]);
+            }
+
+            return $evaluasiSoals;
+        }
+
+        // 3. Fallback: Ambil dari bank soal kategori jika belum ada jawaban dan ujian_soals
+        if ($ujianPeserta->ujian?->kategori_soal_id) {
+            $soals = Soal::with('pilihanJawabans')
+                ->where('kategori_soal_id', $ujianPeserta->ujian->kategori_soal_id)
+                ->take($ujianPeserta->ujian->jumlah_soal ?? 50)
+                ->get();
+
+            foreach ($soals as $index => $soal) {
+                $evaluasiSoals->push((object) [
+                    'nomor_soal' => $index + 1,
+                    'soal' => $soal,
+                    'pilihan_jawaban_id' => null,
+                    'is_answered' => false,
+                    'is_correct' => false,
+                    'is_bookmarked' => false,
+                    'opsi_pilihan' => $soal->pilihanJawabans ?? collect(),
+                ]);
+            }
+        }
+
+        return $evaluasiSoals;
     }
 
     /**

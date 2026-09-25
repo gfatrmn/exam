@@ -23,9 +23,9 @@ class Jawaban extends Model
     ];
 
     protected $casts = [
-        'is_correct'    => 'boolean',
+        'is_correct' => 'boolean',
         'is_bookmarked' => 'boolean',
-        'answered_at'   => 'datetime',
+        'answered_at' => 'datetime',
     ];
 
     public function ujianPeserta(): BelongsTo

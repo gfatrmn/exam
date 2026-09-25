@@ -21,7 +21,7 @@ class ExamEvent extends Model
 
     protected $casts = [
         'occurred_at' => 'datetime',
-        'metadata'    => 'array',
+        'metadata' => 'array',
     ];
 
     public function ujianPeserta(): BelongsTo

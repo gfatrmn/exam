@@ -31,9 +31,9 @@ class UjianPeserta extends Model
     ];
 
     protected $casts = [
-        'started_at'       => 'datetime',
-        'expired_at'       => 'datetime',
-        'submitted_at'     => 'datetime',
+        'started_at' => 'datetime',
+        'expired_at' => 'datetime',
+        'submitted_at' => 'datetime',
         'last_activity_at' => 'datetime',
     ];
 
