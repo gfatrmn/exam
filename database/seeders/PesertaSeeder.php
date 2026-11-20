@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\Peserta;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class PesertaSeeder extends Seeder
 {
@@ -32,22 +31,26 @@ class PesertaSeeder extends Seeder
             'PT Bank Central Asia',
         ];
 
-        $namaSampel = [
-            'tes', 'Budi Pratama', 'Citra Lestari', 'Dewi Wijaya', 'Eko Saputra',
-            'Fajar Kusuma', 'Gita Hidayat', 'Hadi Nugroho', 'Indah Utomo', 'Joko Wibowo',
-            'Kurnia Suryani', 'Lestari Firmansyah', 'Muhammad Ramadhan', 'Nurdin Setiawan', 'Oktavia Putri',
-            'Putra Mahendra', 'Qori Syahputra', 'Rizky Permana', 'Siti Astuti', 'Tri Hardianto',
-            'Utami Suharto', 'Vina Gunawan', 'Wahyu Yuliani', 'Xena Hasanah', 'Yusuf Arifin',
-            'Zahra Kurniawan', 'Aditya Budiarto', 'Bagas Purnomo', 'Cahya Susanto', 'Dian Riyadi',
-            'Elisa Wahyudi', 'Fikri Kristianto', 'Gilang Prasetyo', 'Hana Suwandi', 'Irfan Trianto',
-            'Intan Azhari', 'Kevin Mulyadi', 'Lia Irawan', 'Maya Subagyo', 'Naufal Handoko',
-            'Olga Laksana', 'Pratama Sanjaya', 'Rahmat Sudarsono', 'Sari Kurnia', 'Taufik Ananda',
-            'Umar Setyawan', 'Vera Pradipta', 'Wilandari Wicaksono', 'Yulia Hermawan', 'Zainal Basuki',
+        $pesertaSampel = [
+            [
+                'nama' => 'Ghufrofi Fathurrahman',
+                'email' => 'tes@gmail.com',
+            ],
+            ['nama' => 'Budi Pratama'],
+            ['nama' => 'Citra Lestari'],
+            ['nama' => 'Dewi Wijaya'],
+            ['nama' => 'Eko Saputra'],
+            ['nama' => 'Fajar Kusuma'],
+            ['nama' => 'Gita Hidayat'],
+            ['nama' => 'Hadi Nugroho'],
+            ['nama' => 'Indah Utomo'],
+            ['nama' => 'Joko Wibowo'],
         ];
 
-        foreach ($namaSampel as $index => $nama) {
+        foreach ($pesertaSampel as $index => $item) {
             $nomorUrut = str_pad($index + 1, 3, '0', STR_PAD_LEFT);
-            $slugName = Str::slug($nama, '.');
+            $nama = $item['nama'];
+            $email = $item['email'] ?? "peserta{$nomorUrut}@pkl-exam.test";
 
             // Random instansi
             $instansi = $instansiList[array_rand($instansiList)];
@@ -58,10 +61,11 @@ class PesertaSeeder extends Seeder
                 ],
                 [
                     'nama_lengkap' => $nama,
-                    'email' => "peserta{$nomorUrut}@pkl-exam.test",
+                    'email' => $email,
                     'nomor_telepon' => '0812'.rand(10000000, 99999999),
                     'asal_instansi' => $instansi,
                     'password' => $defaultPassword,
+                    'plain_password' => 'password123',
                 ]
             );
         }

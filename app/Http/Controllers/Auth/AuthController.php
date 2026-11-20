@@ -78,7 +78,8 @@ class AuthController extends Controller
         // 5. ATTEMPT 2: LOGIN SEBAGAI PESERTA (Guard 'peserta')
         // ----------------------------------------------------
         $pesertaAttempt = Auth::guard('peserta')->attempt(['nama_lengkap' => $loginInput, 'password' => $password], $remember)
-            || Auth::guard('peserta')->attempt(['nomor_peserta' => $loginInput, 'password' => $password], $remember);
+            || Auth::guard('peserta')->attempt(['nomor_peserta' => $loginInput, 'password' => $password], $remember)
+            || Auth::guard('peserta')->attempt(['email' => $loginInput, 'password' => $password], $remember);
 
         if ($pesertaAttempt) {
             $peserta = Auth::guard('peserta')->user();

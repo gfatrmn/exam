@@ -83,7 +83,7 @@
                 <div class="space-y-0.5">
                     <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Selamat Datang</h1>
                     <p class="text-[11px] sm:text-xs text-slate-500 font-medium leading-tight">
-                        Masuk ke Akun Administrator / Peserta Ujian.
+                        <!-- Masuk ke Akun Administrator / Peserta Ujian. -->
                     </p>
                 </div>
             </div>
